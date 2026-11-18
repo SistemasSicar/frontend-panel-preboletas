@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+/* Modo oscuro por atributo (data-theme) además de la preferencia del sistema. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Identidad SiCar Farms (Brand Book): verde Pantone 348C #00833E y 7488C #70D44B, negro neutro.
+ * Los valores viven en variables CSS (cambian con el tema) y Tailwind las expone como utilidades
+ * (bg-superficie, text-tenue, border-linea, bg-acento...).
+ */
+:root {
+  --bg: #f3f6f2;
+  --surface: #ffffff;
+  --surface-2: #ebf1e9;
+  --line: #d5ddd2;
+  --fg: #1d1d1b;
+  --muted: #5a6159;
+  --accent: #00833e;
+  --accent-hover: #006f34;
+  --accent-fg: #ffffff;
+  --accent-soft: #e0f3e5;
+  --brand-1: #00833e;
+  --brand-2: #70d44b;
+  --logo-a: #00833e;
+  --logo-b: #70d44b;
+  --danger: #b2292e;
+  --danger-fg: #ffffff;
+  --danger-soft: #fbe7e7;
+  --warn: #8a5d00;
+  --warn-soft: #fff4cc;
+  --info: #0033a1;
+  --info-soft: #e3e9f7;
+  --st-pend: #676767;
+  --st-basc: #ffc200;
+  --st-proc: #2689d5;
+  --st-term: #16a34a;
+  --st-inc: #8b0aaa;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1310;
+    --surface: #141c17;
+    --surface-2: #1c2620;
+    --line: #2b382f;
+    --fg: #e8eee9;
+    --muted: #9ba79e;
+    --accent: #70d44b;
+    --accent-hover: #86dd66;
+    --accent-fg: #0b1a0e;
+    --accent-soft: #1b3522;
+    --logo-a: #ffffff;
+    --logo-b: #70d44b;
+    --danger: #ff7d73;
+    --danger-fg: #2a0905;
+    --danger-soft: #3b1715;
+    --warn: #ffc600;
+    --warn-soft: #3a2e08;
+    --info: #94b3ff;
+    --info-soft: #172446;
+    --st-pend: #a3a3a3;
+    --st-proc: #5aa9ec;
+    --st-term: #4ade80;
+    --st-inc: #c86ee6;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d1310;
+  --surface: #141c17;
+  --surface-2: #1c2620;
+  --line: #2b382f;
+  --fg: #e8eee9;
+  --muted: #9ba79e;
+  --accent: #70d44b;
+  --accent-hover: #86dd66;
+  --accent-fg: #0b1a0e;
+  --accent-soft: #1b3522;
+  --logo-a: #ffffff;
+  --logo-b: #70d44b;
+  --danger: #ff7d73;
+  --danger-fg: #2a0905;
+  --danger-soft: #3b1715;
+  --warn: #ffc600;
+  --warn-soft: #3a2e08;
+  --info: #94b3ff;
+  --info-soft: #172446;
+  --st-pend: #a3a3a3;
+  --st-proc: #5aa9ec;
+  --st-term: #4ade80;
+  --st-inc: #c86ee6;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fondo: var(--bg);
+  --color-superficie: var(--surface);
+  --color-superficie-2: var(--surface-2);
+  --color-linea: var(--line);
+  --color-texto: var(--fg);
+  --color-tenue: var(--muted);
+  --color-acento: var(--accent);
+  --color-acento-hover: var(--accent-hover);
+  --color-acento-suave: var(--accent-soft);
+  --color-sobre-acento: var(--accent-fg);
+  --color-marca-1: var(--brand-1);
+  --color-marca-2: var(--brand-2);
+  --color-peligro: var(--danger);
+  --color-sobre-peligro: var(--danger-fg);
+  --color-peligro-suave: var(--danger-soft);
+  --color-alerta: var(--warn);
+  --color-alerta-suave: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-suave: var(--info-soft);
+  --color-st-pend: var(--st-pend);
+  --color-st-basc: var(--st-basc);
+  --color-st-proc: var(--st-proc);
+  --color-st-term: var(--st-term);
+  --color-st-inc: var(--st-inc);
+  --font-sans: "Avenir Next", "Avenir", var(--fuente-figtree), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--fuente-plex), ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius-tarjeta: 10px;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+/* Logo: dos colores que cambian con el tema. */
+.lg-a {
+  fill: var(--logo-a);
+}
+.lg-b {
+  fill: var(--logo-b);
+}
+
+/* Borde inferior del encabezado en degradado de marca. */
+.borde-marca {
+  border-bottom: 3px solid;
+  border-image: linear-gradient(90deg, var(--brand-1), var(--brand-2)) 1;
+}
+
+/* Números alineados en tablas de pesos e importes. */
+.numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Insignia de movimiento con el color de su tipo (más claro en oscuro para que se lea). */
+.chip-mov {
+  color: var(--c);
+  border-color: var(--c);
+}
+:root[data-theme="dark"] .chip-mov {
+  color: color-mix(in srgb, var(--c) 55%, white);
+  border-color: color-mix(in srgb, var(--c) 70%, white);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .chip-mov {
+    color: color-mix(in srgb, var(--c) 55%, white);
+    border-color: color-mix(in srgb, var(--c) 70%, white);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entra {
+    animation: entra 0.18s ease-out;
+  }
+  @keyframes entra {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+}

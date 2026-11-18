@@ -1,0 +1,90 @@
+# Panel de Preboletas
+
+Panel web en Next.js 16 (App Router), con React 19, Tailwind CSS 4 y TypeScript estricto. Corre en el puerto **7301** y solo habla con la **API de Preboletas** (7230). La identidad visual de SiCar Farms y las reglas del frontend están en `CLAUDE.md`.
+
+## Cómo funciona
+
+```
+Navegador ──► Panel (servidor Next.js) ──► Microsoft Entra ID (login, registro "Preboletas")
+   │                 └──► API de Preboletas (Bearer): GET /yo al entrar y en cada renovación; el resto de las pantallas
+   └──── WebSocket ──► API /ws  (ticket de 60 s en el primer mensaje; nunca el token)
+```
+
+- **Login:** directo con Microsoft (Authorization Code + PKCE, librería `openid-client`). El secreto vive solo en el servidor.
+- **Sesión:** cookies cifradas httpOnly (`pb_sesion.N`).
+  - `src/proxy.ts` exige sesión.
+  - Renueva el token cuando le quedan menos de 5 minutos y vuelve a pedir el perfil (roles, unidad, permisos).
+- **Páginas:** son Server Components y llaman a la API desde el servidor (`src/lib/api.ts`). Los formularios son Server Actions.
+- **Tiempo real:** ante cualquier evento, la página se vuelve a pedir (`router.refresh()`).
+- **Tema:** claro y oscuro según el sistema, con un botón sol/luna. La elección se guarda en la cookie `pb_tema`.
+- **Página pública del QR:** `/qr/<token>`, sin sesión. Es lo que ve el proveedor.
+- **Modales:** desde Inicio (y otras pantallas de primer nivel), "Nueva preboleta" y el detalle de una preboleta se abren en un **modal** encima de la pantalla, con rutas interceptadas (`src/app/(panel)/@modal`).
+  - La URL cambia, así que el enlace se puede compartir.
+  - Escape, ✕, clic fuera o "atrás" lo cierran y la pantalla de fondo conserva sus filtros.
+  - Abrir el enlace directo o recargar muestra la página completa.
+  - El contenido es el mismo en los dos casos (`preboletas/nueva/contenido.tsx` y `preboletas/[id]/contenido.tsx`).
+
+## Pantallas por rol
+
+| Pantalla | Admin | Comprador | Basculista |
+|---|---|---|---|
+| Inicio: básculas y preboletas (filtros y búsqueda) | todas | las suyas | su unidad |
+| Nueva preboleta | ✓ (puede elegir comprador) | ✓ | — |
+| Detalle | todo | las suyas: proponer precio, múltiples cargas, cerrar a mano, QR y WhatsApp | su unidad: indicar peso, cancelar entrada, corregir cajas |
+| Incidencias de cantidad | ✓ | ✓ (todas las unidades) | — |
+| Conciliación (vincular o descartar) | ✓ | ✓ (salvo cambio de proveedor) | su unidad |
+| Propuestas | autoriza | autoriza si tiene `autorizar_precios` | ve |
+| Historial y Avisos | ✓ (más todos los envíos) | ✓ | ✓ |
+| Configuración: unidades, implementación, precio del día y tolerancias | ✓ | precio del día si tiene `precios_diarios` | — |
+| Configuración: colaboradores (canales y permisos) y cajas por fruta | ✓ | — | — |
+
+En la web el QR **no se lee**: el basculista busca la preboleta en Inicio (lista de su unidad con búsqueda rápida) y pulsa «Registrar entrada».
+
+## Requisitos
+
+1. La **API de Preboletas** corriendo (ver `../backend-api-preboletas/README.md`).
+2. En Azure, en el registro **"Preboletas"**:
+   - **Autenticación, plataforma Web:** URI de redirección `http://localhost:7301/api/auth/callback/microsoft-entra-id`. Agrega también `http://localhost:7301/login` para el regreso tras cerrar sesión.
+   - **Exponer una API:** el permiso `access_as_user` y los roles de aplicación `Admin`, `Comprador` y `Basculista`.
+   - **Certificados y secretos:** un secreto para `ENTRA_CLIENT_SECRET`.
+3. Node.js 22.12 o superior.
+
+## Instalación y arranque
+
+```cmd
+cd frontend-panel-preboletas
+npm install
+copy .env.example .env.local      y llenar los valores (ver CLAUDE.md §8 de la raíz)
+npm run dev                       http://localhost:7301
+```
+
+Producción:
+- Compila y arranca con `npm run build` y luego `npm start`.
+- Con HTTPS, usa `APP_URL=https://…`: las cookies salen `Secure`.
+- El WebSocket debe ser `wss://` en `PREBOLETAS_WS_URL`.
+- Si el panel va detrás de un proxy, este debe reenviar `X-Forwarded-For`. Así el límite por minuto de la página pública del QR se cuenta por proveedor.
+
+## Verificación
+
+```cmd
+npm run test        vitest: formatos, permisos por rol, cálculos de cajas, rango, QR y WhatsApp
+npm run typecheck   tsc --noEmit (estricto)
+npm run lint        eslint (configuración de Next.js)
+npm run build       compilación de producción
+```
+
+## Estructura
+
+```
+src/
+  proxy.ts              Sesión obligatoria y renovación del token (excluye /login, /api/auth y /qr)
+  lib/                  config, sesion (cookies cifradas), entra (login), api (cliente server-only),
+                        tipos, formato, permisos (qué ve cada rol), calculos (cajas, rango, QR)
+  app/
+    login/  api/auth/   Inicio y cierre de sesión con Microsoft
+    qr/[token]/         Página pública del proveedor
+    (panel)/            Inicio, preboletas, incidencias, conciliación, propuestas, historial,
+                        avisos y configuración (+ Server Actions)
+  components/           ui (piezas visuales), formularios, combo de proveedor, placas de báscula,
+                        compartir QR, tabla de movimientos, tema y tiempo real
+```
