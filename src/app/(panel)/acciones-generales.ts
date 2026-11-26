@@ -1,6 +1,7 @@
 "use server";
 
 /** Server Actions que usan varios componentes de cliente. */
+import { codigoValido, idValido } from "@/lib/acciones";
 import * as api from "@/lib/api";
 import { configuracion } from "@/lib/config";
 import type { PrecioDia, ProveedorD365 } from "@/lib/tipos";
@@ -17,6 +18,7 @@ export async function obtenerTicketWs(): Promise<{ ticket: string; url: string }
 
 /** Búsqueda de proveedores en Dataverse (a través de la API) para el combo de captura. */
 export async function buscarProveedores(texto: string): Promise<{ lista: ProveedorD365[]; error?: string }> {
+  if (typeof texto !== "string") return { lista: [] };
   try {
     return { lista: await api.proveedores(texto.slice(0, 100)) };
   } catch (error) {
@@ -26,6 +28,8 @@ export async function buscarProveedores(texto: string): Promise<{ lista: Proveed
 
 /** Precio del día y tolerancia de una fruta en una unidad (para el aviso de la captura). */
 export async function consultarPrecioDia(unidad: number, fruta: string, fecha: string): Promise<PrecioDia | null> {
+  // Los argumentos vienen del cliente: un id o código alterado no debe cambiar la ruta de la API.
+  if (!idValido(unidad) || !codigoValido(fruta) || typeof fecha !== "string") return null;
   try {
     return await api.precioDia(unidad, fruta, fecha || undefined);
   } catch {

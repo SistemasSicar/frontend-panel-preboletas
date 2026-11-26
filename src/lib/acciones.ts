@@ -4,6 +4,26 @@ import "server-only";
 import { ErrorApi } from "./api";
 import type { EstadoAccion } from "./tipos";
 
+/**
+ * Los argumentos de una Server Action (ids ligados con .bind, banderas, códigos) los manda el cliente y
+ * puede alterarlos: solo se aceptan enteros positivos como id, para que no cambie la ruta de la API.
+ */
+export function idValido(id: unknown): id is number {
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0;
+}
+
+/** Varios ids a la vez (ej. preboleta y carga). */
+export function idsValidos(...ids: unknown[]): boolean {
+  return ids.every(idValido);
+}
+
+/** Código de fruta (producto_codigo): texto corto, no vacío. */
+export function codigoValido(codigo: unknown): codigo is string {
+  return typeof codigo === "string" && codigo.trim().length > 0 && codigo.length <= 40;
+}
+
+export const ERROR_ID_INVALIDO: EstadoAccion = { error: "El identificador del registro no es válido. Recarga la página." };
+
 /** Valores de texto del formulario (para devolverlos si hay error). */
 export function valores(datos: FormData): Record<string, string> {
   const salida: Record<string, string> = {};

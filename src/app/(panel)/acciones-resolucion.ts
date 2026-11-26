@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { ejecutar, entero, texto } from "@/lib/acciones";
+import { ejecutar, entero, ERROR_ID_INVALIDO, idValido, texto } from "@/lib/acciones";
 import * as api from "@/lib/api";
 import type { EstadoAccion } from "@/lib/tipos";
 
@@ -17,6 +17,7 @@ function decision(datos: FormData): Decision {
 }
 
 export async function resolverIncidencia(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const d = decision(datos);
   const r = await ejecutar(() => api.resolverIncidencia(id, d, texto(datos, "comentario") || undefined), `Incidencia ${VERBO[d]}.`);
   if (r.ok) revalidatePath("/incidencias");
@@ -24,6 +25,7 @@ export async function resolverIncidencia(id: number, datos: FormData): Promise<E
 }
 
 export async function resolverPropuesta(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const d = decision(datos);
   const r = await ejecutar(() => api.resolverPropuesta(id, d, texto(datos, "comentario") || undefined), `Propuesta ${VERBO[d]}.`);
   if (r.ok) revalidatePath("/propuestas");
@@ -35,6 +37,7 @@ export async function resolverPropuesta(id: number, datos: FormData): Promise<Es
  * (entonces se mandan las cajas de la carga nueva).
  */
 export async function vincularBoleta(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const preboleta = entero(datos, "preboleta_id");
   const carga = texto(datos, "carga");
   if (!preboleta) return { error: "Elige la preboleta." };
@@ -57,6 +60,7 @@ export async function vincularBoleta(id: number, datos: FormData): Promise<Estad
 }
 
 export async function descartarBoleta(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const r = await ejecutar(() => api.descartar(id, texto(datos, "comentario")), "Boleta marcada como no relacionada.");
   if (r.error) return r;
   revalidatePath("/conciliacion");
@@ -65,7 +69,7 @@ export async function descartarBoleta(id: number, datos: FormData): Promise<Esta
 
 /** Marca como leídos los avisos que la persona acaba de ver. */
 export async function marcarAvisosLeidos(ids: number[]): Promise<void> {
-  if (!ids.length) return;
+  if (!Array.isArray(ids) || !ids.length || !ids.every(idValido)) return;
   await api.marcarLeidos(ids).catch(() => undefined);
   revalidatePath("/avisos");
 }

@@ -7,7 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { ejecutar, entero, texto } from "@/lib/acciones";
+import { ejecutar, entero, ERROR_ID_INVALIDO, idsValidos, idValido, texto } from "@/lib/acciones";
 import * as api from "@/lib/api";
 import type { EstadoAccion } from "@/lib/tipos";
 
@@ -47,6 +47,7 @@ export async function crearPreboleta(datos: FormData): Promise<EstadoAccion> {
 }
 
 export async function proponerPrecio(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   let resultado: { propuesta_id: number | null } | undefined;
   const r = await ejecutar(async () => {
     resultado = await api.proponer(id, {
@@ -65,6 +66,7 @@ export async function proponerPrecio(id: number, datos: FormData): Promise<Estad
 }
 
 export async function proponerPrecioCarga(id: number, recepcion: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idsValidos(id, recepcion)) return ERROR_ID_INVALIDO;
   let resultado: { propuesta_id: number | null } | undefined;
   const r = await ejecutar(async () => {
     resultado = await api.proponerCarga(recepcion, {
@@ -79,18 +81,21 @@ export async function proponerPrecioCarga(id: number, recepcion: number, datos: 
 }
 
 export async function cambiarMultiples(id: number, activar: boolean): Promise<EstadoAccion> {
+  if (!idValido(id) || typeof activar !== "boolean") return ERROR_ID_INVALIDO;
   const r = await ejecutar(() => api.cambiarMultiples(id, activar), activar ? "Múltiples cargas activadas." : "Múltiples cargas desactivadas.");
   if (r.ok) refrescar(id);
   return r;
 }
 
 export async function cerrarAMano(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const r = await ejecutar(() => api.cierreManual(id, texto(datos, "observacion")), "Preboleta cerrada a mano.", datos);
   if (r.ok) refrescar(id);
   return r;
 }
 
 export async function cambiarComprador(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const comprador = entero(datos, "comprador_id");
   if (!comprador) return { error: "Elige un comprador." };
   const r = await ejecutar(() => api.cambiarComprador(id, comprador), "Comprador actualizado.");
@@ -100,6 +105,7 @@ export async function cambiarComprador(id: number, datos: FormData): Promise<Est
 
 // --------------------------------------------------------------------- báscula
 export async function indicarPeso(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
   const cajas = entero(datos, "cajas");
   if (!cajas || cajas <= 0) return { error: "Captura las cajas como número entero mayor a 0." };
   const r = await ejecutar(
@@ -111,12 +117,14 @@ export async function indicarPeso(id: number, datos: FormData): Promise<EstadoAc
 }
 
 export async function cancelarEntrada(id: number, recepcion: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idsValidos(id, recepcion)) return ERROR_ID_INVALIDO;
   const r = await ejecutar(() => api.cancelarEntrada(recepcion, texto(datos, "motivo")), "Entrada cancelada: báscula LIBRE.");
   if (r.ok) refrescar(id);
   return r;
 }
 
 export async function corregirCajas(id: number, recepcion: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idsValidos(id, recepcion)) return ERROR_ID_INVALIDO;
   const cajas = entero(datos, "cajas");
   if (!cajas || cajas <= 0) return { error: "Captura las cajas correctas (entero mayor a 0)." };
   const r = await ejecutar(() => api.corregirCajas(recepcion, cajas, texto(datos, "motivo")), "Cajas corregidas.");
@@ -126,6 +134,7 @@ export async function corregirCajas(id: number, recepcion: number, datos: FormDa
 
 /** "Actualizar boleta": trae los datos actuales de D365 (por si se perdió un cambio) y refresca la página. */
 export async function actualizarBoleta(id: number, recepcion: number): Promise<EstadoAccion> {
+  if (!idsValidos(id, recepcion)) return ERROR_ID_INVALIDO;
   let mensaje = "";
   const r = await ejecutar(async () => {
     mensaje = (await api.actualizarBoleta(recepcion)).mensaje;

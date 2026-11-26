@@ -115,6 +115,7 @@ const put = <T>(ruta: string, cuerpo: unknown = {}) => llamar<T>("PUT", ruta, { 
 const patch = <T>(ruta: string, cuerpo: unknown) => llamar<T>("PATCH", ruta, { cuerpo });
 const borrar = <T>(ruta: string) => llamar<T>("DELETE", ruta);
 type Ok = { ok: boolean };
+// Todo segmento variable de una ruta va codificado: un id o código alterado no puede cambiar la ruta.
 const e = encodeURIComponent;
 
 // --------------------------------------------------------------------- sesión y catálogos
@@ -141,70 +142,70 @@ export interface FiltrosPreboletas {
   limite?: number;
 }
 export const preboletas = (f: FiltrosPreboletas = {}) => get<ListaPreboletas>("/preboletas", { ...f });
-export const preboleta = (id: number) => get<DetallePreboleta>(`/preboletas/${id}`);
+export const preboleta = (id: number) => get<DetallePreboleta>(`/preboletas/${e(id)}`);
 export const precioDia = (unidad: number, fruta: string, fecha?: string) =>
-  get<PrecioDia>(`/unidades/${unidad}/precio-dia/${e(fruta)}`, { fecha });
+  get<PrecioDia>(`/unidades/${e(unidad)}/precio-dia/${e(fruta)}`, { fecha });
 export const crearPreboleta = (datos: Record<string, unknown>) =>
   post<{ id: number; folio: string; propuesta_id: number | null }>("/preboletas", datos);
 export const cambiarMultiples = (id: number, activar: boolean) =>
-  patch<Ok>(`/preboletas/${id}/multiples-cargas`, { activar });
+  patch<Ok>(`/preboletas/${e(id)}/multiples-cargas`, { activar });
 export const cierreManual = (id: number, observacion: string) =>
-  post<Ok>(`/preboletas/${id}/cierre-manual`, { observacion });
+  post<Ok>(`/preboletas/${e(id)}/cierre-manual`, { observacion });
 export const cambiarComprador = (id: number, comprador_id: number) =>
-  patch<Ok>(`/preboletas/${id}/comprador`, { comprador_id });
+  patch<Ok>(`/preboletas/${e(id)}/comprador`, { comprador_id });
 export const proponer = (id: number, datos: { precio_kg?: string; tipo_pago_id?: number; motivo?: string }) =>
-  post<{ propuesta_id: number | null }>(`/preboletas/${id}/propuestas`, datos);
+  post<{ propuesta_id: number | null }>(`/preboletas/${e(id)}/propuestas`, datos);
 
 // --------------------------------------------------------------------- báscula
 export const basculas = () => get<Bascula[]>("/basculas");
 export const registrarEntrada = (id: number, cajas: number, multiples_cargas: boolean) =>
-  post<{ id: number }>(`/preboletas/${id}/recepciones`, { cajas, via: "manual", multiples_cargas });
+  post<{ id: number }>(`/preboletas/${e(id)}/recepciones`, { cajas, via: "manual", multiples_cargas });
 export const cancelarEntrada = (recepcion: number, motivo: string) =>
-  post<Ok>(`/recepciones/${recepcion}/cancelar`, { motivo });
+  post<Ok>(`/recepciones/${e(recepcion)}/cancelar`, { motivo });
 export const corregirCajas = (recepcion: number, cajas: number, motivo: string) =>
-  post<Ok>(`/recepciones/${recepcion}/corregir-cajas`, { cajas, motivo });
+  post<Ok>(`/recepciones/${e(recepcion)}/corregir-cajas`, { cajas, motivo });
 /** Relee la boleta de la carga en D365 (la API se la pide a CoreAPI) y la pasa por el motor. */
 export const actualizarBoleta = (recepcion: number) =>
-  post<{ folio: string; resultado: string; mensaje: string }>(`/recepciones/${recepcion}/actualizar-boleta`);
+  post<{ folio: string; resultado: string; mensaje: string }>(`/recepciones/${e(recepcion)}/actualizar-boleta`);
 export const proponerCarga = (recepcion: number, datos: { precio_kg?: string; tipo_pago_id?: number; motivo?: string }) =>
-  post<{ propuesta_id: number | null }>(`/recepciones/${recepcion}/propuestas`, datos);
+  post<{ propuesta_id: number | null }>(`/recepciones/${e(recepcion)}/propuestas`, datos);
 
 // --------------------------------------------------------------------- incidencias, conciliación y propuestas
 export const incidencias = (estado?: string) => get<IncidenciaCantidad[]>("/incidencias", { estado });
 export const resolverIncidencia = (id: number, decision: "autorizar" | "rechazar", comentario?: string) =>
-  post<Ok>(`/incidencias/${id}/${decision}`, { comentario });
+  post<Ok>(`/incidencias/${e(id)}/${e(decision)}`, { comentario });
 export const conciliaciones = () =>
   get<{ pendientes: ConciliacionPendiente[]; resueltas: ConciliacionResuelta[] }>("/conciliaciones");
-export const conciliacion = (id: number) => get<DetalleConciliacion>(`/conciliaciones/${id}`);
+export const conciliacion = (id: number) => get<DetalleConciliacion>(`/conciliaciones/${e(id)}`);
 export const vincular = (
   id: number,
   datos: { preboleta_id: number; recepcion_id?: number; cajas_nueva_carga?: number; comentario?: string },
-) => post<{ recepcion_id: number }>(`/conciliaciones/${id}/vincular`, datos);
+) => post<{ recepcion_id: number }>(`/conciliaciones/${e(id)}/vincular`, datos);
 export const descartar = (id: number, comentario: string) =>
-  post<Ok>(`/conciliaciones/${id}/descartar`, { comentario });
+  post<Ok>(`/conciliaciones/${e(id)}/descartar`, { comentario });
 export const propuestas = (estado?: string) => get<PropuestaLista[]>("/propuestas", { estado });
 export const resolverPropuesta = (id: number, decision: "autorizar" | "rechazar", comentario?: string) =>
-  post<Ok>(`/propuestas/${id}/${decision}`, { comentario });
+  post<Ok>(`/propuestas/${e(id)}/${e(decision)}`, { comentario });
 
 // --------------------------------------------------------------------- configuración
-export const preciosUnidad = (unidad: number) => get<PreciosUnidad>(`/unidades/${unidad}/precios`);
+export const preciosUnidad = (unidad: number) => get<PreciosUnidad>(`/unidades/${e(unidad)}/precios`);
 export const guardarPrecio = (unidad: number, fruta: string, precio_kg: string, tipo_pago_id: number) =>
-  put<Ok>(`/unidades/${unidad}/precios/${e(fruta)}`, { precio_kg, tipo_pago_id });
+  put<Ok>(`/unidades/${e(unidad)}/precios/${e(fruta)}`, { precio_kg, tipo_pago_id });
 export const guardarTolerancia = (unidad: number, fruta: string, tolerancia_pct: string) =>
-  put<Ok>(`/unidades/${unidad}/tolerancias/${e(fruta)}`, { tolerancia_pct });
+  put<Ok>(`/unidades/${e(unidad)}/tolerancias/${e(fruta)}`, { tolerancia_pct });
 export const guardarImplementacion = (unidad: number, inicio: string | null) =>
-  put<Ok>(`/unidades/${unidad}/implementacion`, { inicio_operacion_at: inicio });
+  put<Ok>(`/unidades/${e(unidad)}/implementacion`, { inicio_operacion_at: inicio });
 export const crearCaja = (datos: { nombre: string; kg_por_caja: string; orden: number }) =>
   post<{ id: number }>("/tipos-caja", datos);
 export const cambiarCaja = (id: number, datos: { activo?: boolean; nombre?: string; kg_por_caja?: string }) =>
-  patch<Ok>(`/tipos-caja/${id}`, datos);
-export const permitirFruta = (caja: number, fruta: string) => put<Ok>(`/tipos-caja/${caja}/frutas/${e(fruta)}`);
-export const quitarFruta = (caja: number, fruta: string) => borrar<Ok>(`/tipos-caja/${caja}/frutas/${e(fruta)}`);
+  patch<Ok>(`/tipos-caja/${e(id)}`, datos);
+export const permitirFruta = (caja: number, fruta: string) => put<Ok>(`/tipos-caja/${e(caja)}/frutas/${e(fruta)}`);
+export const quitarFruta = (caja: number, fruta: string) => borrar<Ok>(`/tipos-caja/${e(caja)}/frutas/${e(fruta)}`);
 export const colaboradoresAdmin = (buscar?: string) => get<ColaboradorAdmin[]>("/admin/colaboradores", { buscar });
 export const cambiarPermiso = (colaborador: number, permiso: string, unidad: number, otorgar: boolean) =>
-  (otorgar ? put<Ok> : borrar<Ok>)(`/colaboradores/${colaborador}/permisos/${permiso}/${unidad}`);
+  (otorgar ? put<Ok> : borrar<Ok>)(`/colaboradores/${e(colaborador)}/permisos/${e(permiso)}/${e(unidad)}`);
 export const cambiarCanales = (colaborador: number, correo: boolean, push: boolean) =>
-  put<Ok>(`/colaboradores/${colaborador}/canales`, { correo, push });
+  put<Ok>(`/colaboradores/${e(colaborador)}/canales`, { correo, push });
 
 // --------------------------------------------------------------------- bitácora y avisos
 export interface FiltrosMovimientos {
