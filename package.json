@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --port 7301",
     "build": "next build",
-    "start": "next start --port 7301",
+    "start": "next start --hostname 127.0.0.1 --port 7301",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
