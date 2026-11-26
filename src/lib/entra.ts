@@ -66,9 +66,31 @@ function scopes(): string {
   return `openid profile offline_access ${configuracion().scopeApi}`;
 }
 
+// openid-client: respuesta con un status inesperado o sin JSON (página de error de un 5xx/429),
+// tiempo agotado o petición abortada. Son fallas de Microsoft, no de la sesión.
+const CODIGOS_CLIENTE_TEMPORALES = new Set([
+  "OAUTH_RESPONSE_IS_NOT_CONFORM",
+  "OAUTH_RESPONSE_IS_NOT_JSON",
+  "OAUTH_TIMEOUT",
+  "OAUTH_ABORT",
+]);
+
 /** Traduce los errores de Microsoft (AADSTS...) a códigos estables. */
 function traducir(error: unknown): ErrorLogin {
   if (error instanceof ErrorLogin) return error;
+  // Errores temporales (5xx, 429, servicio no disponible): 503 para que la sesión se conserve.
+  if (
+    error instanceof oidc.ResponseBodyError &&
+    (error.status >= 500 ||
+      error.status === 429 ||
+      error.error === "temporarily_unavailable" ||
+      error.error === "server_error")
+  ) {
+    return new ErrorLogin("entra_no_disponible", `${error.error} ${error.error_description ?? ""}`, 503);
+  }
+  if (error instanceof oidc.ClientError && error.code && CODIGOS_CLIENTE_TEMPORALES.has(error.code)) {
+    return new ErrorLogin("entra_no_disponible", error.message, 503);
+  }
   if (error instanceof oidc.AuthorizationResponseError || error instanceof oidc.ResponseBodyError) {
     const texto = `${error.error} ${error.error_description ?? ""}`;
     if (texto.includes("AADSTS50105")) return new ErrorLogin("no_asignado", texto, 403);

@@ -6,6 +6,7 @@
  *      Así las páginas siempre llaman a la API con un token vigente y con roles al día.
  *   3. Si la renovación falla porque ya no tiene acceso (quitado en Azure, sin rol,
  *      desvinculado) → borra la sesión y manda a /login con el motivo.
+ *      Si la falla es temporal (5xx, 429, sin red) la sesión se conserva y se reintenta.
  * La página pública del QR (/qr/...) no pide sesión.
  */
 import { NextResponse, type NextRequest } from "next/server";
@@ -27,13 +28,29 @@ import {
 
 const MARGEN_RENOVACION = 5 * 60;
 
-function aLogin(request: NextRequest, codigo?: string): NextResponse {
+function aLogin(request: NextRequest, codigo?: string, borrar = true): NextResponse {
   // Con APP_URL y no con request.url: detrás del proxy inverso (Apache) request.url trae el host interno.
   const url = new URL("/login", configuracion().appUrl);
   if (codigo) url.searchParams.set("error", codigo);
   const respuesta = NextResponse.redirect(url);
-  borrarSesion(respuesta.cookies, nombresSesion(request.cookies));
+  if (borrar) borrarSesion(respuesta.cookies, nombresSesion(request.cookies));
   return respuesta;
+}
+
+/** Prefetch de <Link> (o del navegador): no es una visita real y no debe disparar renovaciones. */
+function esPrefetch(request: NextRequest): boolean {
+  const h = request.headers;
+  return (
+    h.has("next-router-prefetch") ||
+    h.has("next-router-segment-prefetch") ||
+    h.get("purpose") === "prefetch" ||
+    (h.get("sec-purpose") ?? "").includes("prefetch")
+  );
+}
+
+/** 5xx, 429 o sin red (Microsoft o la API de Preboletas): no es definitivo, la sesión se conserva. */
+function esTemporal(error: unknown): error is ErrorLogin {
+  return error instanceof ErrorLogin && (error.estado >= 500 || error.estado === 429);
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -44,6 +61,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const motivo = motivoRechazo(sesion);
   if (motivo) return aLogin(request, motivo);
   if (segundosRestantes(sesion) > MARGEN_RENOVACION) return NextResponse.next();
+  // Varios prefetch en paralelo harían una renovación cada uno: solo las visitas reales renuevan.
+  if (esPrefetch(request)) return NextResponse.next();
 
   try {
     const nueva = await renovar(sesion);
@@ -65,10 +84,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     escribirTrozos(respuesta.cookies, trozos, cfg.cookiesSeguras, existentes, vida);
     return respuesta;
   } catch (error) {
-    if (error instanceof ErrorLogin && error.estado >= 500 && segundosRestantes(sesion) > 0) {
-      // Microsoft o la API no responden pero el token aún sirve: se sigue y se reintenta en la siguiente página.
-      return NextResponse.next();
+    if (esTemporal(error)) {
+      // Microsoft o la API fallan temporalmente: la sesión se conserva y se reintenta en la siguiente petición.
+      if (segundosRestantes(sesion) > 0) return NextResponse.next();
+      // El token ya venció y no se puede mostrar la página, pero la sesión (refresh_token) no se borra.
+      return aLogin(request, error.codigo, false);
     }
+    // Solo errores definitivos (invalid_grant, interaction_required, sin acceso...) terminan la sesión.
     return aLogin(request, error instanceof ErrorLogin ? error.codigo : "sesion_expirada");
   }
 }
