@@ -11,18 +11,26 @@ import { CompactEncrypt, compactDecrypt } from "jose";
 
 import type { Yo } from "./tipos";
 
+// Prefijo propio de Preboletas ("pb_"): los navegadores comparten las cookies entre los puertos de una
+// misma IP, y PanelCore (cookies "pc_") se publica en la misma IP con otro puerto.
 export const PREFIJO_SESION = "pb_sesion";
+// state + nonce + verificador PKCE del login en curso (cifrados juntos).
 export const COOKIE_FLUJO = "pb_flujo";
 const TAMANO_TROZO = 3800;
 const MAX_TROZOS = 8;
-// Vida máxima de la sesión en el navegador (el refresh_token de Microsoft dura más).
+// Vida máxima de la sesión desde que se inició sesión, aunque el token se renueve
+// (el refresh_token de Microsoft dura más).
 export const VIDA_SESION_SEGUNDOS = 12 * 60 * 60;
+// Roles de aplicación del registro "Preboletas": sin alguno de ellos no se entra al panel.
+export const ROLES_PREBOLETAS = ["Admin", "Comprador", "Basculista"];
 
 export interface Sesion {
   accessToken: string;
   refreshToken: string | null;
   /** Vencimiento del access_token (segundos desde 1970). */
   expira: number;
+  /** Momento del inicio de sesión con Microsoft (segundos desde 1970). No cambia al renovar. */
+  inicio: number;
   /** Perfil de GET /yo (roles, unidad, permisos). Se actualiza en cada renovación del token. */
   perfil: Yo;
 }
@@ -92,7 +100,10 @@ export function nombresSesion(cookies: LectorCookies): string[] {
 
 export async function leerSesion(cookies: LectorCookies, secreto: string): Promise<Sesion | null> {
   const texto = unirTrozos(cookies);
-  return texto ? descifrarDato<Sesion>(texto, secreto) : null;
+  const sesion = texto ? await descifrarDato<Sesion>(texto, secreto) : null;
+  // Sesiones guardadas antes de registrar el inicio: no se puede saber su vida restante.
+  if (sesion && typeof sesion.inicio !== "number") return null;
+  return sesion;
 }
 
 export function opcionesCookie(seguras: boolean, maxAge = VIDA_SESION_SEGUNDOS): OpcionesCookie {
@@ -105,28 +116,34 @@ export interface EscritorCookies extends LectorCookies {
   delete(nombre: string): unknown;
 }
 
-/** Escribe los trozos ya cifrados y borra trozos viejos que ya no se usan. */
+/**
+ * Escribe los trozos ya cifrados y borra trozos viejos que ya no se usan.
+ * `existentes` son los nombres que trae el NAVEGADOR (cookies de la petición): las cookies de una
+ * respuesta nueva no los conocen, y sin ellos un trozo sobrante corrompería la sesión nueva.
+ */
 export function escribirTrozos(
   destino: EscritorCookies,
   trozos: string[],
   seguras: boolean,
-  existentes: string[] = nombresSesion(destino),
+  existentes: string[],
+  maxAge: number,
 ): void {
-  trozos.forEach((trozo, i) => destino.set(`${PREFIJO_SESION}.${i}`, trozo, opcionesCookie(seguras)));
+  trozos.forEach((trozo, i) => destino.set(`${PREFIJO_SESION}.${i}`, trozo, opcionesCookie(seguras, maxAge)));
   for (const nombre of existentes) {
     const indice = Number(nombre.split(".").pop());
     if (indice >= trozos.length) destino.delete(nombre);
   }
 }
 
-/** Cifra la sesión y la guarda en trozos. */
+/** Cifra la sesión y la guarda en trozos (las cookies duran lo que le falta a la sesión). */
 export async function guardarSesion(
   destino: EscritorCookies,
   sesion: Sesion,
   secreto: string,
   seguras: boolean,
+  existentes: string[],
 ): Promise<void> {
-  escribirTrozos(destino, trocear(await cifrarDato(sesion, secreto)), seguras);
+  escribirTrozos(destino, trocear(await cifrarDato(sesion, secreto)), seguras, existentes, segundosDeVida(sesion));
 }
 
 export function borrarSesion(destino: EscritorCookies, existentes: string[] = nombresSesion(destino)): void {
@@ -136,4 +153,24 @@ export function borrarSesion(destino: EscritorCookies, existentes: string[] = no
 /** Segundos que le quedan al access_token. */
 export function segundosRestantes(sesion: Sesion): number {
   return sesion.expira - Math.floor(Date.now() / 1000);
+}
+
+/** Segundos que le quedan a la sesión (12 h desde el inicio de sesión). Es el maxAge de sus cookies. */
+export function segundosDeVida(sesion: Sesion): number {
+  return sesion.inicio + VIDA_SESION_SEGUNDOS - Math.floor(Date.now() / 1000);
+}
+
+/** ¿El perfil trae algún rol de Preboletas? */
+export function tieneRolPreboletas(perfil: Pick<Yo, "roles">): boolean {
+  return perfil.roles.some((rol) => ROLES_PREBOLETAS.includes(rol));
+}
+
+/**
+ * Por qué una sesión (bien cifrada) ya no se acepta: sin un rol de Preboletas o pasada la vida
+ * máxima de 12 h. null = sigue vigente. La usan proxy.ts y obtenerSesion().
+ */
+export function motivoRechazo(sesion: Sesion): "rol_insuficiente" | "sesion_expirada" | null {
+  if (!tieneRolPreboletas(sesion.perfil)) return "rol_insuficiente";
+  if (segundosDeVida(sesion) <= 0) return "sesion_expirada";
+  return null;
 }

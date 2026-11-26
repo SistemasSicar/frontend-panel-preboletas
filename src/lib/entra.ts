@@ -126,12 +126,16 @@ async function aSesion(
   tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers,
   anterior?: Sesion,
 ): Promise<Sesion> {
+  const datos = await perfil(tokens.access_token);
+  const ahora = Math.floor(Date.now() / 1000);
   return {
     accessToken: tokens.access_token,
     // Microsoft entrega un refresh_token nuevo en cada renovación; si no llegara, se conserva el anterior.
     refreshToken: tokens.refresh_token ?? anterior?.refreshToken ?? null,
-    expira: Math.floor(Date.now() / 1000) + (tokens.expiresIn() ?? 3600),
-    perfil: await perfil(tokens.access_token),
+    expira: ahora + (tokens.expiresIn() ?? 3600),
+    // Al renovar se conserva el inicio original: la vida máxima (12 h) cuenta desde el login.
+    inicio: anterior?.inicio ?? ahora,
+    perfil: datos,
   };
 }
 

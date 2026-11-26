@@ -65,8 +65,9 @@ async function respuestaJson<T>(respuesta: Response): Promise<T> {
   const datos = (await respuesta.json().catch(() => ({}))) as { codigo?: string; mensaje?: string };
   if (!respuesta.ok) {
     const codigo = datos.codigo ?? "error_api";
-    // Token vencido o inválido (el proxy normalmente lo renueva antes): volver a iniciar sesión.
-    if (respuesta.status === 401) redirect(`/login?error=${encodeURIComponent(codigo)}`);
+    // Token vencido o inválido (el proxy normalmente lo renueva antes): se borra la sesión (si no, el
+    // proxy la seguiría aceptando) y se vuelve a iniciar sesión.
+    if (respuesta.status === 401) redirect(`/api/auth/limpiar?error=${encodeURIComponent(codigo)}`);
     throw new ErrorApi(codigo, mensajeError(codigo, datos.mensaje), respuesta.status);
   }
   return datos as T;

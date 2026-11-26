@@ -1,6 +1,6 @@
 /**
  * Se ejecuta antes de cada página del panel:
- *   1. Sin sesión → /login.
+ *   1. Sin sesión, sin un rol de Preboletas o pasadas 12 h desde el inicio de sesión → /login.
  *   2. Si al access_token le quedan menos de 5 minutos → lo renueva directo con Microsoft
  *      (refresh_token), vuelve a pedir el perfil a la API (GET /yo) y guarda la sesión nueva.
  *      Así las páginas siempre llaman a la API con un token vigente y con roles al día.
@@ -12,7 +12,18 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { configuracion } from "@/lib/config";
 import { ErrorLogin, renovar } from "@/lib/entra";
-import { borrarSesion, cifrarDato, escribirTrozos, leerSesion, nombresSesion, segundosRestantes, trocear } from "@/lib/sesion";
+import {
+  borrarSesion,
+  cifrarDato,
+  escribirTrozos,
+  leerSesion,
+  motivoRechazo,
+  nombresSesion,
+  segundosDeVida,
+  segundosRestantes,
+  tieneRolPreboletas,
+  trocear,
+} from "@/lib/sesion";
 
 const MARGEN_RENOVACION = 5 * 60;
 
@@ -29,12 +40,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const cfg = configuracion();
   const sesion = await leerSesion(request.cookies, cfg.secreto);
   if (!sesion) return aLogin(request);
+  // Rol de Preboletas y vida máxima (12 h desde el inicio de sesión, aunque el token se haya renovado).
+  const motivo = motivoRechazo(sesion);
+  if (motivo) return aLogin(request, motivo);
   if (segundosRestantes(sesion) > MARGEN_RENOVACION) return NextResponse.next();
 
   try {
     const nueva = await renovar(sesion);
+    if (!tieneRolPreboletas(nueva.perfil)) return aLogin(request, "rol_insuficiente");
     const existentes = nombresSesion(request.cookies);
     const trozos = trocear(await cifrarDato(nueva, cfg.secreto));
+    // Las cookies duran solo lo que le falta a la sesión, no 12 h nuevas.
+    const vida = segundosDeVida(nueva);
     // La página que se está pidiendo debe ver ya la sesión nueva (cookies de la petición)...
     const cookiesPeticion = {
       get: (n: string) => request.cookies.get(n),
@@ -42,10 +59,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       set: (n: string, v: string) => request.cookies.set(n, v),
       delete: (n: string) => request.cookies.delete(n),
     };
-    escribirTrozos(cookiesPeticion, trozos, cfg.cookiesSeguras, existentes);
+    escribirTrozos(cookiesPeticion, trozos, cfg.cookiesSeguras, existentes, vida);
     const respuesta = NextResponse.next({ request: { headers: request.headers } });
     // ...y el navegador debe guardarla (cookies de la respuesta).
-    escribirTrozos(respuesta.cookies, trozos, cfg.cookiesSeguras, existentes);
+    escribirTrozos(respuesta.cookies, trozos, cfg.cookiesSeguras, existentes, vida);
     return respuesta;
   } catch (error) {
     if (error instanceof ErrorLogin && error.estado >= 500 && segundosRestantes(sesion) > 0) {

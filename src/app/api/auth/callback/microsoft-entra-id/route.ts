@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { configuracion } from "@/lib/config";
 import { completar, ErrorLogin, type Flujo } from "@/lib/entra";
-import { COOKIE_FLUJO, descifrarDato, guardarSesion } from "@/lib/sesion";
+import { COOKIE_FLUJO, descifrarDato, guardarSesion, nombresSesion, tieneRolPreboletas } from "@/lib/sesion";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const cfg = configuracion();
@@ -23,8 +23,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const sesion = await completar(request.nextUrl.searchParams, flujo);
+    if (!tieneRolPreboletas(sesion.perfil)) return aLogin("rol_insuficiente");
     const respuesta = NextResponse.redirect(new URL("/", cfg.appUrl));
-    await guardarSesion(respuesta.cookies, sesion, cfg.secreto, cfg.cookiesSeguras);
+    // Los trozos que ya tiene el navegador (de una sesión anterior) se leen de la PETICIÓN: la respuesta
+    // no los conoce, y si la sesión nueva ocupa menos trozos, uno viejo la dejaría ilegible.
+    await guardarSesion(respuesta.cookies, sesion, cfg.secreto, cfg.cookiesSeguras, nombresSesion(request.cookies));
     respuesta.cookies.delete(COOKIE_FLUJO);
     return respuesta;
   } catch (error) {
