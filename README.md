@@ -11,8 +11,9 @@ Navegador ──► Panel (servidor Next.js) ──► Microsoft Entra ID (login
 ```
 
 - **Login:** directo con Microsoft (Authorization Code + PKCE, librería `openid-client`). El secreto vive solo en el servidor.
-- **Sesión:** cookies cifradas httpOnly (`pb_sesion.N`).
-  - `src/proxy.ts` exige sesión.
+- **Sesión:** cookies cifradas httpOnly (`pb_sesion.N`; prefijo propio para no chocar con las `pc_` de PanelCore en la misma IP).
+  - `src/proxy.ts` exige sesión, un rol de Preboletas y que no hayan pasado **12 h desde el inicio de sesión** (la renovación no la alarga). `obtenerSesion()` repite la revisión.
+  - Si Microsoft o la API fallan temporalmente (5xx, 429, sin red), la sesión se conserva.
   - Renueva el token cuando le quedan menos de 5 minutos y vuelve a pedir el perfil (roles, unidad, permisos).
 - **Páginas:** son Server Components y llaman a la API desde el servidor (`src/lib/api.ts`). Los formularios son Server Actions.
 - **Tiempo real:** ante cualquier evento, la página se vuelve a pedir (`router.refresh()`).
@@ -58,10 +59,12 @@ copy .env.example .env.local      y llenar los valores (ver CLAUDE.md §8 de la 
 npm run dev                       http://localhost:7301
 ```
 
-Producción:
-- Compila y arranca con `npm run build` y luego `npm start`.
-- Con HTTPS, usa `APP_URL=https://…`: las cookies salen `Secure`.
-- El WebSocket debe ser `wss://` en `PREBOLETAS_WS_URL`.
+Producción (detrás de Apache con HTTPS; el panel escucha en `127.0.0.1:7301`):
+- Compila y arranca con `npm run build` y luego `npm start` (ya usa el puerto 7301; para escuchar solo en local: `npx next start --hostname 127.0.0.1 --port 7301`).
+- `APP_URL=https://189.254.214.110:7201`: es la única dirección que se usa para redirecciones y login, y las cookies salen `Secure`. En Azure, la URI de redirección es `<APP_URL>/api/auth/callback/microsoft-entra-id` y el regreso al cerrar sesión, `<APP_URL>/login`.
+- `PREBOLETAS_API_URL=http://127.0.0.1:7230`: la llama el servidor del panel por la red interna.
+- `PREBOLETAS_WS_URL=wss://189.254.214.110:7202/ws` (**obligatoria**): la abre el navegador. El panel se la entrega con el ticket (Server Action `obtenerTicketWs`) y la lee en ejecución, no en el build.
+- Con certificado autofirmado, el navegador debe confiar en él también para el puerto 7202 (otro origen): si no, el tiempo real no conecta y no hay aviso visible.
 - Si el panel va detrás de un proxy, este debe reenviar `X-Forwarded-For`. Así el límite por minuto de la página pública del QR se cuenta por proveedor.
 
 ## Verificación
