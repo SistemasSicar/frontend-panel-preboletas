@@ -10,9 +10,14 @@ import { borrarSesion, nombresSesion } from "@/lib/sesion";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const cfg = configuracion();
-  // Solo se acepta desde el propio panel (protección CSRF básica).
+  // Solo se acepta desde el propio panel (protección CSRF básica). El origen permitido es el de
+  // APP_URL, con todo y puerto (PanelCore se publica en la misma IP con otro puerto). Sin Origin,
+  // solo si el navegador dice que viene del mismo origen.
   const origen = request.headers.get("origin");
-  if (origen && origen !== new URL(cfg.appUrl).origin) {
+  const permitido = origen
+    ? origen === new URL(cfg.appUrl).origin
+    : request.headers.get("sec-fetch-site") === "same-origin";
+  if (!permitido) {
     return new NextResponse("Origen no permitido", { status: 403 });
   }
   let destino = new URL("/login", cfg.appUrl).toString();
