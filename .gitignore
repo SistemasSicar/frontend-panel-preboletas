@@ -4,3 +4,11 @@ node_modules/
 .env.local
 next-env.d.ts
 *.tsbuildinfo
+
+# Secretos y credenciales (el .gitignore de 02_Preboletas NO aplica a este repo: se publica aparte)
+.env.*.local
+*.pem
+*.key
+*.pfx
+*.p12
+.claude/settings.local.json
