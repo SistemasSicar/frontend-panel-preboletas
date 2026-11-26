@@ -65,7 +65,7 @@ Producción (detrás de Apache con HTTPS; el panel escucha en `127.0.0.1:7301`):
 - `PREBOLETAS_API_URL=http://127.0.0.1:7230`: la llama el servidor del panel por la red interna.
 - `PREBOLETAS_WS_URL=wss://189.254.214.110:7202/ws` (**obligatoria**): la abre el navegador. El panel se la entrega con el ticket (Server Action `obtenerTicketWs`) y la lee en ejecución, no en el build.
 - Con certificado autofirmado, el navegador debe confiar en él también para el puerto 7202 (otro origen): si no, el tiempo real no conecta y no hay aviso visible.
-- Si el panel va detrás de un proxy, este debe reenviar `X-Forwarded-For`. Así el límite por minuto de la página pública del QR se cuenta por proveedor.
+- El panel debe estar detrás de **un** proxy (Apache) que agregue `X-Forwarded-For` (lo hace por omisión). El panel toma la **última** IP de ese encabezado (la que agrega Apache; las anteriores las puede escribir el cliente) y la reenvía a la API, así el límite por minuto de la página pública del QR se cuenta por persona (`src/lib/ip.ts`).
 
 ## Verificación
 

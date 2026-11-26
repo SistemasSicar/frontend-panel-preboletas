@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 
 import { configuracion } from "./config";
 import { mensajeError } from "./formato";
+import { ipCliente } from "./ip";
 import { obtenerSesion } from "./sesion-servidor";
 import type {
   Aviso,
@@ -233,7 +234,8 @@ export const marcarLeidos = (ids?: number[]) => post<{ marcados: number }>("/not
 export async function preboletaPublica(token: string): Promise<PreboletaPublica | null> {
   const cfg = configuracion();
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "";
+  // La ÚLTIMA de X-Forwarded-For (la agrega Apache); la primera la puede escribir el cliente.
+  const ip = ipCliente(h.get("x-forwarded-for"), h.get("x-real-ip"));
   let respuesta: Response;
   try {
     respuesta = await fetch(`${cfg.apiUrl}/publico/qr/${e(token)}`, {
