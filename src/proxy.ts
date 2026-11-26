@@ -17,7 +17,8 @@ import { borrarSesion, cifrarDato, escribirTrozos, leerSesion, nombresSesion, se
 const MARGEN_RENOVACION = 5 * 60;
 
 function aLogin(request: NextRequest, codigo?: string): NextResponse {
-  const url = new URL("/login", request.url);
+  // Con APP_URL y no con request.url: detrás del proxy inverso (Apache) request.url trae el host interno.
+  const url = new URL("/login", configuracion().appUrl);
   if (codigo) url.searchParams.set("error", codigo);
   const respuesta = NextResponse.redirect(url);
   borrarSesion(respuesta.cookies, nombresSesion(request.cookies));
