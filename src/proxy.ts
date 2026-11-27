@@ -37,8 +37,8 @@ function aLogin(request: NextRequest, codigo?: string, borrar = true): NextRespo
   return respuesta;
 }
 
-/** Prefetch de <Link> (o del navegador): no es una visita real y no debe disparar renovaciones. */
-function esPrefetch(request: NextRequest): boolean {
+/** Precarga (prefetch de <Link> o del navegador): no es una visita real y no debe disparar renovaciones. */
+function esPrecarga(request: NextRequest): boolean {
   const h = request.headers;
   return (
     h.has("next-router-prefetch") ||
@@ -62,7 +62,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (motivo) return aLogin(request, motivo);
   if (segundosRestantes(sesion) > MARGEN_RENOVACION) return NextResponse.next();
   // Varios prefetch en paralelo harían una renovación cada uno: solo las visitas reales renuevan.
-  if (esPrefetch(request)) return NextResponse.next();
+  if (esPrecarga(request)) return NextResponse.next();
 
   try {
     const nueva = await renovar(sesion);

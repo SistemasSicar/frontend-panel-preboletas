@@ -9,12 +9,12 @@
 // IPv4 o IPv6 (sin puerto): solo dígitos, letras hex, punto y dos puntos. Lo demás se descarta.
 const IP_VALIDA = /^[0-9A-Fa-f:.]{2,45}$/;
 
-export function ipCliente(xForwardedFor: string | null, xRealIp: string | null): string {
-  const ultima = (xForwardedFor ?? "")
+export function ipCliente(reenviadoPara: string | null, ipReal: string | null): string {
+  const ultima = (reenviadoPara ?? "")
     .split(",")
     .map((parte) => parte.trim())
     .filter(Boolean)
     .at(-1);
-  const candidata = ultima ?? xRealIp?.trim() ?? "";
+  const candidata = ultima ?? ipReal?.trim() ?? "";
   return IP_VALIDA.test(candidata) ? candidata : "";
 }
