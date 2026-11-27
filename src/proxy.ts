@@ -13,6 +13,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { configuracion } from "@/lib/config";
 import { ErrorLogin, renovar } from "@/lib/entra";
+import { esPrecarga } from "@/lib/precarga";
 import {
   borrarSesion,
   cifrarDato,
@@ -37,17 +38,6 @@ function aLogin(request: NextRequest, codigo?: string, borrar = true): NextRespo
   return respuesta;
 }
 
-/** Precarga (prefetch de <Link> o del navegador): no es una visita real y no debe disparar renovaciones. */
-function esPrecarga(request: NextRequest): boolean {
-  const h = request.headers;
-  return (
-    h.has("next-router-prefetch") ||
-    h.has("next-router-segment-prefetch") ||
-    h.get("purpose") === "prefetch" ||
-    (h.get("sec-purpose") ?? "").includes("prefetch")
-  );
-}
-
 /** 5xx, 429 o sin red (Microsoft o la API de Preboletas): no es definitivo, la sesión se conserva. */
 function esTemporal(error: unknown): error is ErrorLogin {
   return error instanceof ErrorLogin && (error.estado >= 500 || error.estado === 429);
@@ -62,7 +52,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (motivo) return aLogin(request, motivo);
   if (segundosRestantes(sesion) > MARGEN_RENOVACION) return NextResponse.next();
   // Varios prefetch en paralelo harían una renovación cada uno: solo las visitas reales renuevan.
-  if (esPrecarga(request)) return NextResponse.next();
+  // Pero una precarga con el token YA vencido no se renderiza: la página llamaría a la API, recibiría 401 y
+  // mandaría a /api/auth/limpiar, cerrando una sesión cuyo refresh_token sigue vigente (F1). 204 = sin contenido;
+  // la visita real renueva.
+  if (esPrecarga(request.headers)) {
+    return segundosRestantes(sesion) > 0 ? NextResponse.next() : new NextResponse(null, { status: 204 });
+  }
 
   try {
     const nueva = await renovar(sesion);

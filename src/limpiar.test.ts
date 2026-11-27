@@ -1,0 +1,34 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { GET } from "./app/api/auth/limpiar/route";
+import { APP_URL, cookieDeSesion, cookiesBorradas, entornoDePrueba, sesionDePrueba } from "./pruebas/apoyo";
+
+async function limpiar(encabezados: Record<string, string>, query = "?error=token_expirado"): Promise<Response> {
+  const cookie = await cookieDeSesion(sesionDePrueba());
+  return GET(new NextRequest(`${APP_URL}/api/auth/limpiar${query}`, { headers: { cookie, ...encabezados } }));
+}
+
+beforeEach(entornoDePrueba);
+afterEach(() => vi.unstubAllEnvs());
+
+describe("/api/auth/limpiar", () => {
+  it("una precarga nunca cierra la sesión (F1)", async () => {
+    const precargas: Record<string, string>[] = [
+      { "sec-purpose": "prefetch;prerender", "sec-fetch-site": "none" },
+      { "next-router-prefetch": "1", "sec-fetch-site": "same-origin" },
+    ];
+    for (const encabezados of precargas) {
+      const r = await limpiar(encabezados);
+      expect(r.status).toBe(204);
+      expect(cookiesBorradas(r)).toEqual([]);
+    }
+  });
+
+  it("una navegación del mismo origen sí la cierra y manda a /login con el motivo", async () => {
+    const r = await limpiar({ "sec-fetch-site": "same-origin" });
+    expect(r.status).toBe(307);
+    expect(r.headers.get("location")).toBe(`${APP_URL}/login?error=token_expirado`);
+    expect(cookiesBorradas(r)).toEqual(["pb_sesion.0"]);
+  });
+});

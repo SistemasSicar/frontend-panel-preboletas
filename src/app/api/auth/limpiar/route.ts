@@ -6,9 +6,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { configuracion } from "@/lib/config";
+import { esPrecarga } from "@/lib/precarga";
 import { borrarSesion, nombresSesion } from "@/lib/sesion";
 
 export function GET(request: NextRequest): NextResponse {
+  // Una precarga (prefetch o prerender del navegador) nunca cierra la sesión: no es una visita real (F1).
+  if (esPrecarga(request.headers)) return new NextResponse(null, { status: 204 });
   const cfg = configuracion();
   const url = new URL("/login", cfg.appUrl);
   const codigo = request.nextUrl.searchParams.get("error");
