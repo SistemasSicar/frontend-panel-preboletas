@@ -60,7 +60,7 @@ npm run dev                       http://localhost:7301
 ```
 
 Producción (detrás de Apache con HTTPS; el panel escucha en `127.0.0.1:7301`):
-- Compila y arranca con `npm run build` y luego `npm start`: escucha **solo** en `127.0.0.1:7301` (lo publica Apache; no se alcanza desde otra máquina). Para probar el build desde otra PC de la red: `npx next start --port 7301`.
+- Compila y arranca con `npm run build` y luego `npm start`: escucha **solo** en `127.0.0.1:7301` (lo publica Apache; no se alcanza desde otra máquina). Usa **siempre** `npm start`: sin Apache delante el cliente puede escribir `X-Forwarded-For` (y saltarse el límite de la página del QR), y se pierden HTTPS y las cookies `Secure`. Para probar desde otra PC, pasa por Apache.
 - `APP_URL=https://<ip-publica>:<puerto-panel>` (la dirección real está en la documentación de despliegue, fuera de este repo): es la única dirección que se usa para redirecciones y login, y las cookies salen `Secure`. En Azure, la URI de redirección es `<APP_URL>/api/auth/callback/microsoft-entra-id` y el regreso al cerrar sesión, `<APP_URL>/login`.
 - `PREBOLETAS_API_URL=http://127.0.0.1:7230`: la llama el servidor del panel por la red interna.
 - `PREBOLETAS_WS_URL=wss://<ip-publica>:<puerto-api>/ws` (**obligatoria**): la abre el navegador. El panel se la entrega con el ticket (Server Action `obtenerTicketWs`) y la lee en ejecución, no en el build.
