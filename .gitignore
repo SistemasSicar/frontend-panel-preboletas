@@ -1,12 +1,12 @@
 node_modules/
 .next/
-.env
-.env.local
+# Cualquier .env (.env, .env.local, .env.production, .env.*.local…) menos la plantilla.
+.env*
+!.env.example
 next-env.d.ts
 *.tsbuildinfo
 
 # Secretos y credenciales (el .gitignore de 02_Preboletas NO aplica a este repo: se publica aparte)
-.env.*.local
 *.pem
 *.key
 *.pfx
