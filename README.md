@@ -15,6 +15,19 @@ Navegador ──► Panel (servidor Next.js) ──► Microsoft Entra ID (login
   - `src/proxy.ts` exige sesión, un rol de Preboletas y que no hayan pasado **12 h desde el inicio de sesión** (la renovación no la alarga). `obtenerSesion()` repite la revisión.
   - Si Microsoft o la API fallan temporalmente (5xx, 429, sin red), la sesión se conserva.
   - Renueva el token cuando le quedan menos de 5 minutos y vuelve a pedir el perfil (roles, unidad, permisos).
+  - **Precargas** (prefetch de `<Link>` o prerender del navegador, `src/lib/precarga.ts`): no renuevan. Con el token
+    vencido el proxy responde 204 sin renderizar, y `/api/auth/limpiar` nunca borra la sesión en una precarga.
+  - **Salida cuando la sesión ya no sirve** (`salirDeSesion` en `src/lib/sesion-servidor.ts`: 401 de la API, sin
+    rol o pasadas 12 h): en una Server Action o route handler borra las cookies ahí mismo y va a `/login`; en un
+    Server Component (no puede escribir cookies) manda a `/api/auth/limpiar` con una **prueba firmada** para esa
+    sesión.
+  - **`/api/auth/limpiar`** borra solo con `Sec-Fetch-Site` `same-origin` o `none`; con `same-site` (otro puerto de
+    la misma IP), `cross-site` o sin encabezado, solo con una prueba válida: HMAC-SHA256 de código, vencimiento
+    (60 s) y huella de las cookies `pb_sesion`, con una subllave HKDF-SHA256 de `SESION_SECRETO` (etiqueta
+    `pb-limpiar-v1`), comparada con `timingSafeEqual` (`src/lib/prueba-limpiar.ts`). Así funciona al entrar
+    desde Teams o el correo y no se puede disparar desde otro puerto.
+  - Un login fallido (sin rol, error de Microsoft o de la API) también borra la sesión anterior del navegador.
+  - Los `catch` con valor de respaldo llaman antes a `unstable_rethrow` para no tragarse el redirect de Next.
 - **Páginas:** son Server Components y llaman a la API desde el servidor (`src/lib/api.ts`). Los formularios son Server Actions.
 - **Tiempo real:** ante cualquier evento, la página se vuelve a pedir (`router.refresh()`).
 - **Tema:** claro y oscuro según el sistema, con un botón sol/luna. La elección se guarda en la cookie `pb_tema`.

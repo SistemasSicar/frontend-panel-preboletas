@@ -49,7 +49,9 @@ Panel web en Next.js (App Router), TypeScript estricto y Tailwind CSS 4. Corre e
   - Las páginas son Server Components y llaman a la API desde el servidor (`src/lib/api.ts`, `server-only`).
   - Los formularios son Server Actions.
   - La única excepción es el WebSocket: el navegador recibe un ticket de 60 s mediante una acción del servidor y lo manda en el primer mensaje, nunca en la URL.
-- **Sesión:** se guarda en cookies cifradas httpOnly (`pb_sesion.N`). `src/proxy.ts` exige sesión y renueva el token cuando le quedan menos de 5 minutos.
+- **Sesión:** se guarda en cookies cifradas httpOnly (`pb_sesion.N`). `src/proxy.ts` exige sesión y renueva el token cuando le quedan menos de 5 minutos (nunca en una precarga).
+  - Para salir de una sesión que ya no sirve usa `salirDeSesion(codigo)` (`src/lib/sesion-servidor.ts`), nunca un `redirect` a mano a `/api/auth/limpiar`: en Server Actions borra ahí mismo y en Server Components agrega la prueba firmada que exige limpiar.
+  - Todo `catch` que devuelva un valor de respaldo debe llamar antes a `unstable_rethrow(error)` (de `next/navigation`).
 - **Modales:** "Nueva preboleta" y el detalle se abren en modal desde Inicio, con rutas interceptadas en el slot `@modal`. Con enlace directo o al recargar se ven como página completa. El contenido vive en `contenido.tsx` y se reutiliza en los dos casos. El panel es para PC; el diseño para celular se resolverá en la app móvil.
 - **Perfil:** se toma de `GET /yo` al entrar y en cada renovación (roles, unidad, permisos).
 - **Visibilidad:** la decide la API (404 si no corresponde). El panel solo oculta lo que el rol no puede hacer (`src/lib/permisos.ts`) para no ofrecer botones que fallarían.
