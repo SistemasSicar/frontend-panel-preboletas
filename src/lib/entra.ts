@@ -144,12 +144,16 @@ async function perfil(accessToken: string): Promise<Yo> {
   return datos as Yo;
 }
 
-async function aSesion(
-  tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers,
+/** Sesión a partir de los tokens recién recibidos de Microsoft. Exportada solo para pruebas. */
+export async function aSesion(
+  tokens: Pick<oidc.TokenEndpointResponse, "access_token" | "refresh_token"> &
+    Pick<oidc.TokenEndpointResponseHelpers, "expiresIn">,
   anterior?: Sesion,
 ): Promise<Sesion> {
-  const datos = await perfil(tokens.access_token);
+  // El vencimiento cuenta desde que llegó el token, no desde que respondió GET /yo (que puede tardar):
+  // si no, `expira` quedaría después de la caducidad real y se comería el margen de renovación.
   const ahora = Math.floor(Date.now() / 1000);
+  const datos = await perfil(tokens.access_token);
   return {
     accessToken: tokens.access_token,
     // Microsoft entrega un refresh_token nuevo en cada renovación; si no llegara, se conserva el anterior.
