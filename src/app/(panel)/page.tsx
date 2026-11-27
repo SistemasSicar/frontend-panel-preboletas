@@ -3,6 +3,7 @@
  * Sin filtros muestra las programadas para hoy más las atrasadas; con filtros, las más recientes.
  */
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ListaPreboletas } from "@/components/ListaPreboletas";
@@ -37,7 +38,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<B
     api.basculas(),
     api.cargarSeguro(() => api.preboletas(filtros)),
     api.resumen(),
-    esComprador(perfil) && !esAdmin(perfil) ? Promise.resolve([]) : api.colaboradores({ rol: "Comprador" }).catch(() => []),
+    esComprador(perfil) && !esAdmin(perfil) ? Promise.resolve([]) : api.colaboradores({ rol: "Comprador" }).catch((error: unknown) => {
+          unstable_rethrow(error);
+          return [];
+        }),
   ]);
 
   // Enlace de una placa: alterna el filtro por esa unidad conservando los demás filtros.

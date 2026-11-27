@@ -2,7 +2,7 @@
 
 /** Server Actions de incidencias, conciliación, propuestas y avisos. */
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 
 import { ejecutar, entero, ERROR_ID_INVALIDO, idValido, texto } from "@/lib/acciones";
 import * as api from "@/lib/api";
@@ -70,6 +70,7 @@ export async function descartarBoleta(id: number, datos: FormData): Promise<Esta
 /** Marca como leídos los avisos que la persona acaba de ver. */
 export async function marcarAvisosLeidos(ids: number[]): Promise<void> {
   if (!Array.isArray(ids) || !ids.length || !ids.every(idValido)) return;
-  await api.marcarLeidos(ids).catch(() => undefined);
+  // Si falla, no pasa nada (se marcan la próxima vez), salvo el redirect de una sesión vencida (F3).
+  await api.marcarLeidos(ids).catch((error: unknown) => unstable_rethrow(error));
   revalidatePath("/avisos");
 }

@@ -1,6 +1,12 @@
 "use server";
 
-/** Server Actions que usan varios componentes de cliente. */
+/**
+ * Server Actions que usan varios componentes de cliente.
+ * Cada `catch` con valor de respaldo llama antes a unstable_rethrow: deja pasar el redirect de Next (401 o
+ * sesión vencida → /login), que de otro modo se perdería (F3).
+ */
+import { unstable_rethrow } from "next/navigation";
+
 import { codigoValido, idValido } from "@/lib/acciones";
 import * as api from "@/lib/api";
 import { configuracion } from "@/lib/config";
@@ -11,7 +17,8 @@ export async function obtenerTicketWs(): Promise<{ ticket: string; url: string }
   try {
     const { ticket } = await api.ticketWs();
     return { ticket, url: configuracion().wsUrl };
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return null;
   }
 }
@@ -22,6 +29,7 @@ export async function buscarProveedores(texto: string): Promise<{ lista: Proveed
   try {
     return { lista: await api.proveedores(texto.slice(0, 100)) };
   } catch (error) {
+    unstable_rethrow(error);
     return { lista: [], error: error instanceof api.ErrorApi ? error.message : "No se pudo buscar." };
   }
 }
@@ -32,7 +40,8 @@ export async function consultarPrecioDia(unidad: number, fruta: string, fecha: s
   if (!idValido(unidad) || !codigoValido(fruta) || typeof fecha !== "string") return null;
   try {
     return await api.precioDia(unidad, fruta, fecha || undefined);
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return null;
   }
 }

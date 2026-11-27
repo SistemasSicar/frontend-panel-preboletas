@@ -1,6 +1,7 @@
 /** Historial (bitácora). Los filtros viajan en la URL; no aplican hasta pulsar «Filtrar». */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 
 import { TablaMovimientos } from "@/components/TablaMovimientos";
 import { Aviso, Campo, clasesBoton, clasesCampo, Encabezado, Tarjeta } from "@/components/ui";
@@ -31,7 +32,10 @@ export default async function Historial({ searchParams }: { searchParams: Promis
   const [r, tipos, personas] = await Promise.all([
     api.cargarSeguro(() => api.movimientos(filtros)),
     api.tiposMovimiento(),
-    api.colaboradores().catch(() => []),
+    api.colaboradores().catch((error: unknown) => {
+      unstable_rethrow(error);
+      return [];
+    }),
   ]);
   const conFiltros = Object.keys(sp).some((k) => k !== "pagina" && k !== "limite");
 

@@ -3,6 +3,7 @@
  * el comprador. Muestra el QR para presentarlo en báscula. Sin cajas, kilos, precios ni comprador.
  */
 import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import QRCode from "qrcode";
 
 import { Logo } from "@/components/Logo";
@@ -20,6 +21,7 @@ export default async function QrPublico({ params }: { params: Promise<{ token: s
   try {
     datos = await api.preboletaPublica(token);
   } catch (e) {
+    unstable_rethrow(e);
     error = e instanceof api.ErrorApi ? e.message : "No se pudo consultar la preboleta.";
   }
   const url = `${configuracion().appUrl}/qr/${encodeURIComponent(token)}`;

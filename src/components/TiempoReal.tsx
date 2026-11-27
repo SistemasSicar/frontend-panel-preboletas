@@ -43,14 +43,18 @@ export function TiempoReal() {
       ws = new WebSocket(datos.url);
       ws.onopen = () => {
         ws?.send(JSON.stringify({ ticket: datos.ticket }));
-        espera = 1000;
         ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send("ping"), PING_MS);
       };
       ws.onmessage = (m) => {
         if (typeof m.data !== "string" || m.data === "pong") return;
         try {
           const evento = JSON.parse(m.data) as { evento?: string };
-          if (evento.evento === "conectado") return;
+          // La espera vuelve a 1 s solo cuando la API aceptó el ticket: si lo rechaza (4401) justo después
+          // de abrir, la espera sigue creciendo en vez de reintentar cada segundo.
+          if (evento.evento === "conectado") {
+            espera = 1000;
+            return;
+          }
           if (evento.evento === "notificacion.nueva") setAviso("Tienes un aviso nuevo.");
           programarRefresco();
         } catch {

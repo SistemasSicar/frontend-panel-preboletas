@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/Logo";
@@ -21,7 +22,10 @@ const SIN_PENDIENTES: Resumen = { incidencias: 0, conciliaciones: 0, propuestas:
 export default async function LayoutPanel({ children, modal }: { children: ReactNode; modal: ReactNode }) {
   const { perfil } = await obtenerSesion();
   // Si la API no responde, el panel se sigue viendo (cada página muestra su propio error).
-  const resumen = await api.resumen().catch(() => SIN_PENDIENTES);
+  const resumen = await api.resumen().catch((error: unknown) => {
+    unstable_rethrow(error); // 401 → salir de la sesión (F3)
+    return SIN_PENDIENTES;
+  });
   const lista = pestanas(perfil, resumen);
   return (
     <>
