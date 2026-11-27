@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { entornoDePrueba } from "@/pruebas/apoyo";
+import { huellaSesion, pruebaValida } from "@/lib/prueba-limpiar";
+import { entornoDePrueba, SECRETO } from "@/pruebas/apoyo";
 
 /** Lo que haría next/navigation: redirect lanza (NEXT_REDIRECT); aquí se lanza la URL para revisarla. */
 class Redireccion extends Error {
@@ -71,5 +72,8 @@ describe("salirDeSesion", () => {
     expect(url.pathname).toBe("/api/auth/limpiar");
     expect(url.searchParams.get("error")).toBe("rol_insuficiente");
     expect(almacen.valores.has("pb_sesion.0")).toBe(true);
+    // Lleva la prueba firmada para ESTA sesión y este código (F5).
+    const prueba = url.searchParams.get("prueba");
+    expect(pruebaValida(prueba, "rol_insuficiente", huellaSesion(almacen), SECRETO)).toBe(true);
   });
 });
