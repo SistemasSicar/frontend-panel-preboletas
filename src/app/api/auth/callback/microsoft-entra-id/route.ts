@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { configuracion } from "@/lib/config";
 import { completar, ErrorLogin, type Flujo } from "@/lib/entra";
 import {
+  borrarSesion,
   COOKIE_FLUJO,
   descifrarDato,
   guardarSesion,
@@ -21,6 +22,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const aLogin = (codigo: string) => {
     const r = NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(codigo)}`, cfg.appUrl));
     r.cookies.delete(COOKIE_FLUJO);
+    // Un login fallido (sin rol, flujo inválido, error de Microsoft o de la API) también cierra la sesión que
+    // hubiera en el navegador: en una PC compartida, la de otra persona no debe sobrevivir (F7).
+    borrarSesion(r.cookies, nombresSesion(request.cookies));
     return r;
   };
 
