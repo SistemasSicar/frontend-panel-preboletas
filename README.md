@@ -61,10 +61,10 @@ npm run dev                       http://localhost:7301
 
 Producción (detrás de Apache con HTTPS; el panel escucha en `127.0.0.1:7301`):
 - Compila y arranca con `npm run build` y luego `npm start`: escucha **solo** en `127.0.0.1:7301` (lo publica Apache; no se alcanza desde otra máquina). Para probar el build desde otra PC de la red: `npx next start --port 7301`.
-- `APP_URL=https://189.254.214.110:7201`: es la única dirección que se usa para redirecciones y login, y las cookies salen `Secure`. En Azure, la URI de redirección es `<APP_URL>/api/auth/callback/microsoft-entra-id` y el regreso al cerrar sesión, `<APP_URL>/login`.
+- `APP_URL=https://<ip-publica>:<puerto-panel>` (la dirección real está en la documentación de despliegue, fuera de este repo): es la única dirección que se usa para redirecciones y login, y las cookies salen `Secure`. En Azure, la URI de redirección es `<APP_URL>/api/auth/callback/microsoft-entra-id` y el regreso al cerrar sesión, `<APP_URL>/login`.
 - `PREBOLETAS_API_URL=http://127.0.0.1:7230`: la llama el servidor del panel por la red interna.
-- `PREBOLETAS_WS_URL=wss://189.254.214.110:7202/ws` (**obligatoria**): la abre el navegador. El panel se la entrega con el ticket (Server Action `obtenerTicketWs`) y la lee en ejecución, no en el build.
-- Con certificado autofirmado, el navegador debe confiar en él también para el puerto 7202 (otro origen): si no, el tiempo real no conecta y no hay aviso visible.
+- `PREBOLETAS_WS_URL=wss://<ip-publica>:<puerto-api>/ws` (**obligatoria**): la abre el navegador. El panel se la entrega con el ticket (Server Action `obtenerTicketWs`) y la lee en ejecución, no en el build.
+- Con certificado autofirmado, el navegador debe confiar en él también para el puerto público de la API (otro origen): si no, el tiempo real no conecta y no hay aviso visible.
 - El panel debe estar detrás de **un** proxy (Apache) que agregue `X-Forwarded-For` (lo hace por omisión). El panel toma la **última** IP de ese encabezado (la que agrega Apache; las anteriores las puede escribir el cliente) y la reenvía a la API, así el límite por minuto de la página pública del QR se cuenta por persona (`src/lib/ip.ts`).
 
 ## Verificación
