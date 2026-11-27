@@ -7,7 +7,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { configuracion } from "@/lib/config";
 import { completar, ErrorLogin, type Flujo } from "@/lib/entra";
-import { COOKIE_FLUJO, descifrarDato, guardarSesion, nombresSesion, tieneRolPreboletas } from "@/lib/sesion";
+import {
+  COOKIE_FLUJO,
+  descifrarDato,
+  guardarSesion,
+  nombresSesion,
+  SesionVencida,
+  tieneRolPreboletas,
+} from "@/lib/sesion";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const cfg = configuracion();
@@ -31,6 +38,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     respuesta.cookies.delete(COOKIE_FLUJO);
     return respuesta;
   } catch (error) {
+    if (error instanceof SesionVencida) return aLogin("sesion_expirada");
     return aLogin(error instanceof ErrorLogin ? error.codigo : "error_login");
   }
 }

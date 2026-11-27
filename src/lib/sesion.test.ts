@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  cifrarDato,
   escribirTrozos,
   guardarSesion,
+  SesionVencida,
   leerSesion,
   motivoRechazo,
   segundosDeVida,
+  trocear,
   VIDA_SESION_SEGUNDOS,
   type EscritorCookies,
   type Sesion,
@@ -84,7 +87,8 @@ describe("vida máxima de la sesión", () => {
     await guardarSesion(destino, { ...sesion(), inicio: AHORA }, SECRETO, false, []);
     expect(await leerSesion(destino, SECRETO)).not.toBeNull();
     const { destino: otro } = frasco();
-    await guardarSesion(otro, vieja as Sesion, SECRETO, false, []);
+    // Cookie que dejó el código anterior (guardarSesion ya no escribe una sesión sin vida restante).
+    escribirTrozos(otro, trocear(await cifrarDato(vieja, SECRETO)), false, [], 3600);
     expect(await leerSesion(otro, SECRETO)).toBeNull();
   });
 
@@ -93,6 +97,18 @@ describe("vida máxima de la sesión", () => {
     const { destino, maxAges } = frasco();
     await guardarSesion(destino, sesion(), SECRETO, true, []);
     expect(maxAges.get("pb_sesion.0")).toBe(2 * 3600);
+  });
+
+  it("nunca escribe cookies con maxAge 0 o negativo (F6)", async () => {
+    // Renovación que terminó 1 s después del límite de 12 h.
+    vi.useFakeTimers({ now: (AHORA + VIDA_SESION_SEGUNDOS + 1) * 1000 });
+    const { destino, valores } = frasco({ "pb_sesion.0": "vieja" });
+    await expect(guardarSesion(destino, sesion(), SECRETO, true, ["pb_sesion.0"])).rejects.toBeInstanceOf(
+      SesionVencida,
+    );
+    expect(() => escribirTrozos(destino, ["x"], true, [], 0)).toThrow(SesionVencida);
+    expect(() => escribirTrozos(destino, ["x"], true, [], -1)).toThrow(SesionVencida);
+    expect(valores.get("pb_sesion.0")).toBe("vieja"); // no se escribió nada
   });
 });
 

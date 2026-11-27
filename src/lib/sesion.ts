@@ -110,6 +110,13 @@ export function opcionesCookie(seguras: boolean, maxAge = VIDA_SESION_SEGUNDOS):
   return { httpOnly: true, secure: seguras, sameSite: "lax", path: "/", maxAge };
 }
 
+/** La sesión ya pasó su vida máxima: no se escribe (un maxAge de 0 o negativo la borraría sin explicación). */
+export class SesionVencida extends Error {
+  constructor() {
+    super("La sesión ya venció (12 h desde el inicio de sesión).");
+  }
+}
+
 /** Escritor genérico: next/headers cookies(), NextResponse.cookies o NextRequest.cookies. */
 export interface EscritorCookies extends LectorCookies {
   set(nombre: string, valor: string, opciones?: Partial<OpcionesCookie>): unknown;
@@ -120,6 +127,7 @@ export interface EscritorCookies extends LectorCookies {
  * Escribe los trozos ya cifrados y borra trozos viejos que ya no se usan.
  * `existentes` son los nombres que trae el NAVEGADOR (cookies de la petición): las cookies de una
  * respuesta nueva no los conocen, y sin ellos un trozo sobrante corrompería la sesión nueva.
+ * Lanza SesionVencida si `maxAge` no es positivo (ej. una renovación que terminó justo pasado el límite de 12 h).
  */
 export function escribirTrozos(
   destino: EscritorCookies,
@@ -128,6 +136,7 @@ export function escribirTrozos(
   existentes: string[],
   maxAge: number,
 ): void {
+  if (!(maxAge > 0)) throw new SesionVencida();
   trozos.forEach((trozo, i) => destino.set(`${PREFIJO_SESION}.${i}`, trozo, opcionesCookie(seguras, maxAge)));
   for (const nombre of existentes) {
     const indice = Number(nombre.split(".").pop());

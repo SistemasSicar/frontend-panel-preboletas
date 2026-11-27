@@ -67,10 +67,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   try {
     const nueva = await renovar(sesion);
     if (!tieneRolPreboletas(nueva.perfil)) return aLogin(request, "rol_insuficiente");
+    // Las cookies duran solo lo que le falta a la sesión, no 12 h nuevas. La renovación (Microsoft y GET /yo)
+    // pudo terminar ya pasado el límite de 12 h: entonces no se escribe un maxAge de 0 o negativo.
+    const vida = segundosDeVida(nueva);
+    if (vida <= 0) return aLogin(request, "sesion_expirada");
     const existentes = nombresSesion(request.cookies);
     const trozos = trocear(await cifrarDato(nueva, cfg.secreto));
-    // Las cookies duran solo lo que le falta a la sesión, no 12 h nuevas.
-    const vida = segundosDeVida(nueva);
     // La página que se está pidiendo debe ver ya la sesión nueva (cookies de la petición)...
     const cookiesPeticion = {
       get: (n: string) => request.cookies.get(n),
