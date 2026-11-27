@@ -18,6 +18,15 @@ export function unidadesConPermiso(yo: Yo, permiso: "precios_diarios" | "autoriz
 }
 
 export const puedeCrearPreboleta = (yo: Yo) => esAdmin(yo) || esComprador(yo);
+
+/** Autoriza propuestas de precio: Admin o `autorizar_precios` en alguna unidad. */
+export const puedeAutorizarPropuestas = (yo: Yo) => esAdmin(yo) || unidadesConPermiso(yo, "autorizar_precios").length > 0;
+
+/**
+ * Propuestas de precio (la API filtra: Admin, `autorizar_precios` en la unidad, quien la propuso y el comprador
+ * dueño de la preboleta). Un comprador ve al menos las suyas; un basculista sin el permiso nunca ve ninguna.
+ */
+export const puedeVerPropuestas = (yo: Yo) => esComprador(yo) || puedeAutorizarPropuestas(yo);
 export const puedeBuscarEnD365 = (yo: Yo) => puedeCrearPreboleta(yo) || unidadesConPermiso(yo, "precios_diarios").length > 0;
 
 export interface Pestana {
@@ -31,9 +40,9 @@ export interface Pestana {
 export function pestanas(yo: Yo, r: Resumen): Pestana[] {
   const lista: Pestana[] = [{ href: "/", texto: "Inicio", pendientes: 0 }];
   if (esAdmin(yo) || esComprador(yo)) lista.push({ href: "/incidencias", texto: "Incidencias", pendientes: r.incidencias });
+  lista.push({ href: "/conciliacion", texto: "Conciliación", pendientes: r.conciliaciones });
+  if (puedeVerPropuestas(yo)) lista.push({ href: "/propuestas", texto: "Propuestas", pendientes: r.propuestas });
   lista.push(
-    { href: "/conciliacion", texto: "Conciliación", pendientes: r.conciliaciones },
-    { href: "/propuestas", texto: "Propuestas", pendientes: r.propuestas },
     { href: "/historial", texto: "Historial", pendientes: 0 },
     { href: "/avisos", texto: "Avisos", pendientes: r.avisos_sin_leer },
   );

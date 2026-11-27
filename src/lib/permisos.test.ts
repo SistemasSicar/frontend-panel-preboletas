@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { alcancePreboletas, pestanaActiva, pestanas, puedeBuscarEnD365, puedeCrearPreboleta, tienePermiso } from "./permisos";
+import {
+  alcancePreboletas,
+  pestanaActiva,
+  pestanas,
+  puedeAutorizarPropuestas,
+  puedeBuscarEnD365,
+  puedeCrearPreboleta,
+  puedeVerPropuestas,
+  tienePermiso,
+} from "./permisos";
 import type { Resumen, Yo } from "./tipos";
 
 const base: Yo = {
@@ -29,8 +38,18 @@ describe("pestañas por rol", () => {
     ]);
   });
 
-  it("Basculista no ve Incidencias ni Configuración", () => {
-    expect(textos({ ...base, roles: ["Basculista"] })).toEqual(["Inicio", "Conciliación", "Propuestas", "Historial", "Avisos"]);
+  it("Basculista no ve Incidencias, Propuestas ni Configuración", () => {
+    expect(textos({ ...base, roles: ["Basculista"] })).toEqual(["Inicio", "Conciliación", "Historial", "Avisos"]);
+  });
+
+  it("Propuestas: Admin, compradores y quien tenga autorizar_precios (D2)", () => {
+    const autoriza = { permiso: "autorizar_precios" as const, unidad_negocio_id: 14 };
+    expect(textos({ ...base, roles: ["Comprador"] })).toContain("Propuestas");
+    expect(textos({ ...base, roles: ["Basculista"], permisos: [autoriza] })).toContain("Propuestas");
+    expect(puedeVerPropuestas({ ...base, roles: ["Basculista"] })).toBe(false);
+    expect(puedeAutorizarPropuestas({ ...base, roles: ["Comprador"] })).toBe(false);
+    expect(puedeAutorizarPropuestas({ ...base, roles: ["Comprador"], permisos: [autoriza] })).toBe(true);
+    expect(puedeAutorizarPropuestas({ ...base, roles: ["Admin"] })).toBe(true);
   });
 
   it("Comprador con precios_diarios ve Configuración", () => {

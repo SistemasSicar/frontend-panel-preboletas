@@ -30,6 +30,8 @@ import {
 } from "@/components/ui";
 import * as api from "@/lib/api";
 import { dinero, ESTADO_INCIDENCIA, fecha, fechaHora, hora, kg, numero, precioTxt } from "@/lib/formato";
+import { puedeVerPropuestas } from "@/lib/permisos";
+import { obtenerSesion } from "@/lib/sesion-servidor";
 import type { DetallePreboleta, EstadoAccion, Propuesta, Recepcion, TipoPago } from "@/lib/tipos";
 
 import {
@@ -64,6 +66,7 @@ export async function ContenidoDetalle({
     api.tiposPago(),
     d.acciones.cambiar_comprador ? api.colaboradores({ rol: "Comprador" }) : Promise.resolve([]),
   ]);
+  const verPropuestas = puedeVerPropuestas((await obtenerSesion()).perfil);
   const abierta = pb.cerrada_at === null;
   const pendiente = d.propuestas.find((p) => p.estado === "pendiente" && p.recepcion_id === null);
 
@@ -261,17 +264,21 @@ export async function ContenidoDetalle({
             <Vacio>Sin incidencias.</Vacio>
           )}
         </Tarjeta>
-        <Tarjeta titulo="Propuestas de precio">
-          {d.propuestas.length ? (
-            <ul className="grid gap-2">
-              {d.propuestas.map((p) => (
-                <LineaPropuesta key={p.id} p={p} />
-              ))}
-            </ul>
-          ) : (
-            <Vacio>Sin propuestas.</Vacio>
-          )}
-        </Tarjeta>
+        {/* La API solo manda las propuestas que la persona puede ver (D2); a un basculista sin
+            autorizar_precios nunca le llega ninguna: no se le muestra la sección. */}
+        {verPropuestas ? (
+          <Tarjeta titulo="Propuestas de precio">
+            {d.propuestas.length ? (
+              <ul className="grid gap-2">
+                {d.propuestas.map((p) => (
+                  <LineaPropuesta key={p.id} p={p} />
+                ))}
+              </ul>
+            ) : (
+              <Vacio>Sin propuestas.</Vacio>
+            )}
+          </Tarjeta>
+        ) : null}
       </div>
 
       <Tarjeta titulo="Historial" subtitulo="Últimos 30 movimientos de esta preboleta">

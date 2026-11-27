@@ -10,7 +10,7 @@ import { PlacaBascula } from "@/components/PlacaBascula";
 import { Aviso, Campo, clasesBoton, clasesCampo, Datos, Tarjeta } from "@/components/ui";
 import * as api from "@/lib/api";
 import { ESTADO_PB, fecha, hoyMexico } from "@/lib/formato";
-import { alcancePreboletas, esAdmin, esComprador, puedeCrearPreboleta } from "@/lib/permisos";
+import { alcancePreboletas, esAdmin, esComprador, puedeAutorizarPropuestas, puedeCrearPreboleta } from "@/lib/permisos";
 import { obtenerSesion } from "@/lib/sesion-servidor";
 
 type Busqueda = Record<string, string | string[] | undefined>;
@@ -165,7 +165,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<B
               ? [["Incidencias de cantidad", <Link key="i" href="/incidencias" className={clasesBoton.enlace}>{resumen.incidencias} pendientes</Link>]]
               : []) as [string, ReactNode][]),
             ["Boletas por conciliar", <Link key="c" href="/conciliacion" className={clasesBoton.enlace}>{resumen.conciliaciones} que puedes resolver</Link>],
-            ["Propuestas por autorizar", <Link key="p" href="/propuestas" className={clasesBoton.enlace}>{resumen.propuestas} pendientes</Link>],
+            ...((puedeAutorizarPropuestas(perfil)
+              ? [["Propuestas por autorizar", <Link key="p" href="/propuestas" className={clasesBoton.enlace}>{resumen.propuestas} pendientes</Link>]]
+              : []) as [string, ReactNode][]),
             ["Avisos sin leer", <Link key="a" href="/avisos" className={clasesBoton.enlace}>{resumen.avisos_sin_leer}</Link>],
           ]}
         />

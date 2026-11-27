@@ -34,7 +34,7 @@ Navegador ──► Panel (servidor Next.js) ──► Microsoft Entra ID (login
 | Detalle | todo | las suyas: proponer precio, múltiples cargas, cerrar a mano, QR y WhatsApp | su unidad: indicar peso, cancelar entrada, corregir cajas |
 | Incidencias de cantidad | ✓ | ✓ (todas las unidades) | — |
 | Conciliación (vincular o descartar) | ✓ | ✓ (salvo cambio de proveedor) | su unidad |
-| Propuestas | autoriza | autoriza si tiene `autorizar_precios` | ve |
+| Propuestas | autoriza | ve las suyas (y las de sus preboletas); autoriza si tiene `autorizar_precios` | — (salvo con `autorizar_precios`) |
 | Historial y Avisos | ✓ (más todos los envíos) | ✓ | ✓ |
 | Configuración: unidades, implementación, precio del día y tolerancias | ✓ | precio del día si tiene `precios_diarios` | — |
 | Configuración: colaboradores (canales y permisos) y cajas por fruta | ✓ | — | — |
