@@ -5,12 +5,11 @@
 import "server-only";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 
 import { configuracion } from "./config";
 import { mensajeError } from "./formato";
 import { ipCliente } from "./ip";
-import { obtenerSesion } from "./sesion-servidor";
+import { obtenerSesion, salirDeSesion } from "./sesion-servidor";
 import type {
   Aviso,
   Bascula,
@@ -68,7 +67,7 @@ async function respuestaJson<T>(respuesta: Response): Promise<T> {
     const codigo = datos.codigo ?? "error_api";
     // Token vencido o inválido (el proxy normalmente lo renueva antes): se borra la sesión (si no, el
     // proxy la seguiría aceptando) y se vuelve a iniciar sesión.
-    if (respuesta.status === 401) redirect(`/api/auth/limpiar?error=${encodeURIComponent(codigo)}`);
+    if (respuesta.status === 401) await salirDeSesion(codigo);
     throw new ErrorApi(codigo, mensajeError(codigo, datos.mensaje), respuesta.status);
   }
   return datos as T;
