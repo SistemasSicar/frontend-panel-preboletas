@@ -25,6 +25,15 @@ describe("/api/auth/limpiar", () => {
     }
   });
 
+  it("solo same-origin o none la cierran; same-site (otro puerto de la IP), cross-site o sin encabezado no (F4)", async () => {
+    expect(cookiesBorradas(await limpiar({ "sec-fetch-site": "none" }))).toEqual(["pb_sesion.0"]);
+    for (const sitio of ["same-site", "cross-site", null]) {
+      const r = await limpiar(sitio ? { "sec-fetch-site": sitio } : {});
+      expect(cookiesBorradas(r), String(sitio)).toEqual([]);
+      expect(r.headers.get("location")).toBe(`${APP_URL}/login?error=token_expirado`); // igual va a /login
+    }
+  });
+
   it("una navegación del mismo origen sí la cierra y manda a /login con el motivo", async () => {
     const r = await limpiar({ "sec-fetch-site": "same-origin" });
     expect(r.status).toBe(307);

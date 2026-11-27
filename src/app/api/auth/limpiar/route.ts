@@ -6,6 +6,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { configuracion } from "@/lib/config";
+import { puedeBorrar } from "@/lib/limpiar";
 import { esPrecarga } from "@/lib/precarga";
 import { borrarSesion, nombresSesion } from "@/lib/sesion";
 
@@ -17,8 +18,8 @@ export function GET(request: NextRequest): NextResponse {
   const codigo = request.nextUrl.searchParams.get("error");
   if (codigo) url.searchParams.set("error", codigo);
   const respuesta = NextResponse.redirect(url);
-  // Un enlace desde otro sitio no puede cerrar la sesión de nadie.
-  if (request.headers.get("sec-fetch-site") !== "cross-site") {
+  // Otro sitio u otro puerto de la misma IP no puede cerrar la sesión de nadie (F4).
+  if (puedeBorrar(request.headers.get("sec-fetch-site"))) {
     borrarSesion(respuesta.cookies, nombresSesion(request.cookies));
   }
   return respuesta;
