@@ -30,6 +30,7 @@ import type {
   PropuestaLista,
   ProveedorD365,
   Resumen,
+  SugerenciaProveedor,
   TipoCaja,
   TipoMovimiento,
   TipoPago,
@@ -128,6 +129,8 @@ export const tiposMovimiento = () => get<TipoMovimiento[]>("/tipos-movimiento");
 export const tiposCaja = (p: { producto_codigo?: string; incluir_inactivas?: boolean } = {}) =>
   get<TipoCaja[]>("/tipos-caja", p);
 export const proveedores = (buscar: string) => get<ProveedorD365[]>("/proveedores", { buscar, limite: 10 });
+export const sugerenciaProveedor = (cuenta: string, unidadD365: number | null) =>
+  get<SugerenciaProveedor>(`/proveedores/${e(cuenta)}/sugerencia`, { unidad_d365: unidadD365 ?? undefined });
 export const frutas = (buscar = "") => get<FrutaD365[]>("/frutas", { buscar, limite: 50 });
 export const colaboradores = (p: { rol?: string; buscar?: string } = {}) =>
   get<ColaboradorBreve[]>("/colaboradores", p);

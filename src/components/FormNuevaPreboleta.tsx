@@ -5,12 +5,13 @@
  * y avisa si el precio o el tipo difieren del precio del día (se creará una propuesta). La API
  * vuelve a validar todo: proveedor y fruta en Dataverse, caja permitida y tolerancia.
  */
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { consultarPrecioDia } from "@/app/(panel)/acciones-generales";
+import { consultarPrecioDia, consultarSugerenciaProveedor } from "@/app/(panel)/acciones-generales";
 import { crearPreboleta } from "@/app/(panel)/preboletas/acciones";
 import { cajasEquivalentes, difiereDelDia, kilosEquivalentes, rango } from "@/lib/calculos";
 import { dinero, numero } from "@/lib/formato";
+import { aplicarSugerencia, type Autollenado, type CamposSugeribles, SIN_AUTOLLENADO } from "@/lib/sugerencia";
 import type { ColaboradorBreve, EstadoAccion, FrutaD365, PrecioDia, ProveedorD365, TipoCaja, TipoPago, Unidad } from "@/lib/tipos";
 
 import { ComboProveedor } from "./ComboProveedor";
@@ -33,9 +34,20 @@ export function FormNuevaPreboleta({
   hoy: string;
 }) {
   const [proveedor, setProveedor] = useState<ProveedorD365 | null>(null);
-  const [unidad, setUnidad] = useState("");
-  const [fruta, setFruta] = useState(frutas.length === 1 ? (frutas[0]?.codigo ?? "") : "");
-  const [cajaId, setCajaId] = useState("");
+  // Unidad, fruta y caja van juntas: al elegir el proveedor se llenan con su sugerencia (editables).
+  const [campos, setCampos] = useState<CamposSugeribles & { auto: Autollenado; nota: boolean }>({
+    unidad: "",
+    fruta: frutas.length === 1 ? (frutas[0]?.codigo ?? "") : "",
+    cajaId: "",
+    auto: SIN_AUTOLLENADO,
+    nota: false,
+  });
+  const { unidad, fruta, cajaId } = campos;
+  // Lo que se cambia a mano deja de contar como autollenado (otro proveedor ya no lo vacía).
+  const setUnidad = (v: string) => setCampos((c) => ({ ...c, unidad: v, auto: { ...c.auto, unidad: false } }));
+  const setFruta = (v: string) => setCampos((c) => ({ ...c, fruta: v, cajaId: "", auto: { ...c.auto, fruta: false, caja: false } }));
+  const setCajaId = (v: string) => setCampos((c) => ({ ...c, cajaId: v, auto: { ...c.auto, caja: false } }));
+  const sugerenciaVigente = useRef(0);
   const [tipoNeg, setTipoNeg] = useState<"kilos" | "cajas">("kilos");
   const [cantidad, setCantidad] = useState("");
   const [fecha, setFecha] = useState(hoy);
@@ -98,18 +110,33 @@ export function FormNuevaPreboleta({
         etiqueta="Proveedor (búsqueda en D365)"
         className="col-span-full sm:col-span-2"
         ayuda={
-          proveedor
-            ? proveedor.sitio
-              ? `Sitio en D365: ${unidades.find((u) => u.id === proveedor.sitio)?.nombre ?? proveedor.sitio}`
-              : "Sin sitio en D365: elige la unidad"
-            : undefined
+          proveedor ? (
+            <>
+              {proveedor.sitio
+                ? `Sitio en D365: ${unidades.find((u) => u.id === proveedor.sitio)?.nombre ?? proveedor.sitio}`
+                : "Sin sitio en D365: elige la unidad"}
+              {campos.nota ? " · Datos tomados de su última preboleta (puedes cambiarlos)" : ""}
+            </>
+          ) : undefined
         }
       >
         <ComboProveedor
           nombre="proveedor_cuenta"
           alElegir={(p) => {
             setProveedor(p);
-            if (p?.sitio && unidades.some((u) => u.id === p.sitio)) setUnidad(String(p.sitio));
+            const n = ++sugerenciaVigente.current;
+            if (!p) {
+              setCampos((c) => ({ ...c, nota: false }));
+              return;
+            }
+            // Solo al elegir (no mientras se escribe). Si cambia de proveedor, se vuelve a llenar con el nuevo.
+            void consultarSugerenciaProveedor(p.cuenta, p.sitio).then((s) => {
+              if (n !== sugerenciaVigente.current) return; // ya eligió otro proveedor
+              setCampos((c) => {
+                const r = aplicarSugerencia(c, c.auto, s, { unidades, frutas, cajas });
+                return { ...r.campos, auto: r.auto, nota: r.nota };
+              });
+            });
           }}
         />
       </Campo>
@@ -128,10 +155,7 @@ export function FormNuevaPreboleta({
           name="producto_codigo"
           required
           value={fruta}
-          onChange={(e) => {
-            setFruta(e.target.value);
-            setCajaId("");
-          }}
+          onChange={(e) => setFruta(e.target.value)}
           className={clasesCampo}
         >
           <option value="">Elige la fruta</option>

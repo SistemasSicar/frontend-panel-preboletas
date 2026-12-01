@@ -10,7 +10,7 @@ import { unstable_rethrow } from "next/navigation";
 import { codigoValido, idValido } from "@/lib/acciones";
 import * as api from "@/lib/api";
 import { configuracion } from "@/lib/config";
-import type { CandidataConciliacion, PrecioDia, ProveedorD365 } from "@/lib/tipos";
+import type { CandidataConciliacion, PrecioDia, ProveedorD365, SugerenciaProveedor } from "@/lib/tipos";
 
 /** Ticket de 60 s para abrir el WebSocket (el navegador nunca recibe el token de Microsoft). */
 export async function obtenerTicketWs(): Promise<{ ticket: string; url: string } | null> {
@@ -31,6 +31,22 @@ export async function buscarProveedores(texto: string): Promise<{ lista: Proveed
   } catch (error) {
     unstable_rethrow(error);
     return { lista: [], error: error instanceof api.ErrorApi ? error.message : "No se pudo buscar." };
+  }
+}
+
+/**
+ * Unidad, fruta y caja para llenar la captura al elegir el proveedor. `sitio` es el que trajo D365 en la
+ * búsqueda de proveedores (la API no vuelve a consultar Dataverse). Si falla, no se llena nada.
+ */
+export async function consultarSugerenciaProveedor(cuenta: string, sitio: number | null): Promise<SugerenciaProveedor | null> {
+  // Los argumentos vienen del cliente: una cuenta o un sitio alterados no deben cambiar la ruta de la API.
+  if (typeof cuenta !== "string" || !cuenta.trim() || cuenta.length > 20) return null;
+  if (sitio !== null && !idValido(sitio)) return null;
+  try {
+    return await api.sugerenciaProveedor(cuenta.trim(), sitio);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
   }
 }
 

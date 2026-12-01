@@ -80,6 +80,16 @@ export interface FrutaD365 {
   nombre: string;
 }
 
+/** Qué llenar en la captura al elegir el proveedor (GET /proveedores/{cuenta}/sugerencia). Sin folio. */
+export interface SugerenciaProveedor {
+  unidad_negocio_id: number | null;
+  unidad_origen: "d365" | "ultima_preboleta" | null;
+  producto_codigo: string | null;
+  producto_nombre: string | null;
+  tipo_caja_id: number | null;
+  de_ultima_preboleta: boolean;
+}
+
 export interface ColaboradorBreve {
   id: number;
   nombre: string;
