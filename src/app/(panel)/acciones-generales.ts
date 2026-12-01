@@ -10,7 +10,7 @@ import { unstable_rethrow } from "next/navigation";
 import { codigoValido, idValido } from "@/lib/acciones";
 import * as api from "@/lib/api";
 import { configuracion } from "@/lib/config";
-import type { PrecioDia, ProveedorD365 } from "@/lib/tipos";
+import type { CandidataConciliacion, PrecioDia, ProveedorD365 } from "@/lib/tipos";
 
 /** Ticket de 60 s para abrir el WebSocket (el navegador nunca recibe el token de Microsoft). */
 export async function obtenerTicketWs(): Promise<{ ticket: string; url: string } | null> {
@@ -28,6 +28,23 @@ export async function buscarProveedores(texto: string): Promise<{ lista: Proveed
   if (typeof texto !== "string") return { lista: [] };
   try {
     return { lista: await api.proveedores(texto.slice(0, 100)) };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { lista: [], error: error instanceof api.ErrorApi ? error.message : "No se pudo buscar." };
+  }
+}
+
+/**
+ * Preboletas para ligar una boleta por conciliar: por folio o proveedor, en la unidad de la boleta. La API
+ * decide quién recibe resultados (S2): quien no puede resolver la conciliación recibe una lista vacía.
+ */
+export async function buscarPreboletasConciliacion(
+  incidencia: number,
+  texto: string,
+): Promise<{ lista: CandidataConciliacion[]; error?: string }> {
+  if (!idValido(incidencia) || typeof texto !== "string") return { lista: [] };
+  try {
+    return { lista: await api.buscarCandidatas(incidencia, texto.trim().slice(0, 100)) };
   } catch (error) {
     unstable_rethrow(error);
     return { lista: [], error: error instanceof api.ErrorApi ? error.message : "No se pudo buscar." };

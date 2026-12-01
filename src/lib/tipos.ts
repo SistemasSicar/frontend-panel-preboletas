@@ -414,6 +414,23 @@ export interface ConciliacionResuelta {
   conciliada_preboleta_folio: string | null;
 }
 
+/** Preboleta que se puede ligar a una boleta por conciliar (sugerencia o resultado de la búsqueda). */
+export interface CandidataConciliacion {
+  id: number;
+  folio: string;
+  proveedor_cuenta: string;
+  proveedor_nombre: string;
+  producto_nombre: string;
+  fecha_llegada: string;
+  estado: EstadoPreboleta;
+  cajas_acumuladas: number;
+  cajas_negociadas: number;
+  cajas_minimas: number;
+  cajas_maximas: number;
+  cerrada: boolean;
+  mismo_proveedor: boolean;
+}
+
 export interface DetalleConciliacion {
   incidencia: {
     id: number;
@@ -448,21 +465,9 @@ export interface DetalleConciliacion {
     segunda_pesada_at: string | null;
   };
   puede_resolver: boolean;
-  preboletas: {
-    id: number;
-    folio: string;
-    proveedor_cuenta: string;
-    proveedor_nombre: string;
-    producto_nombre: string;
-    fecha_llegada: string;
-    estado: EstadoPreboleta;
-    cajas_acumuladas: number;
-    cajas_negociadas: number;
-    cajas_minimas: number;
-    cajas_maximas: number;
-    cerrada: boolean;
-    mismo_proveedor: boolean;
-  }[];
+  /** Pocas sugerencias (hasta 5); las demás se buscan con GET /conciliaciones/{id}/preboletas. */
+  preboletas: CandidataConciliacion[];
+  /** Todas las de la unidad: también sirven para lo que se encuentre buscando. */
   cargas_sin_boleta: {
     id: number;
     preboleta_id: number;

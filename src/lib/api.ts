@@ -13,6 +13,7 @@ import { obtenerSesion, salirDeSesion } from "./sesion-servidor";
 import type {
   Aviso,
   Bascula,
+  CandidataConciliacion,
   ColaboradorAdmin,
   ColaboradorBreve,
   ConciliacionPendiente,
@@ -177,6 +178,8 @@ export const resolverIncidencia = (id: number, decision: "autorizar" | "rechazar
 export const conciliaciones = () =>
   get<{ pendientes: ConciliacionPendiente[]; resueltas: ConciliacionResuelta[] }>("/conciliaciones");
 export const conciliacion = (id: number) => get<DetalleConciliacion>(`/conciliaciones/${e(id)}`);
+export const buscarCandidatas = (id: number, buscar: string) =>
+  get<CandidataConciliacion[]>(`/conciliaciones/${e(id)}/preboletas`, { buscar, limite: 20 });
 export const vincular = (
   id: number,
   datos: { preboleta_id: number; recepcion_id?: number; cajas_nueva_carga?: number; comentario?: string },

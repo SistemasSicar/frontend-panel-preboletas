@@ -19,10 +19,12 @@ vi.mock("@/lib/api", () => {
   const lanzar = async () => {
     throw falla();
   };
-  return { ErrorApi, ticketWs: lanzar, proveedores: lanzar, precioDia: lanzar };
+  return { ErrorApi, ticketWs: lanzar, proveedores: lanzar, precioDia: lanzar, buscarCandidatas: lanzar };
 });
 
-const { buscarProveedores, consultarPrecioDia, obtenerTicketWs } = await import("./app/(panel)/acciones-generales");
+const { buscarPreboletasConciliacion, buscarProveedores, consultarPrecioDia, obtenerTicketWs } = await import(
+  "./app/(panel)/acciones-generales"
+);
 
 beforeEach(entornoDePrueba);
 afterEach(() => vi.unstubAllEnvs());
@@ -32,6 +34,7 @@ describe("acciones con valor de respaldo (F3)", () => {
     obtenerTicketWs: () => obtenerTicketWs(),
     buscarProveedores: () => buscarProveedores("limon"),
     consultarPrecioDia: () => consultarPrecioDia(14, "01", "2026-11-27"),
+    buscarPreboletasConciliacion: () => buscarPreboletasConciliacion(7, "PB-0012"),
   };
 
   it.each(Object.entries(acciones))("%s deja pasar el redirect de Next", async (_, accion) => {
@@ -45,5 +48,14 @@ describe("acciones con valor de respaldo (F3)", () => {
     expect(await obtenerTicketWs()).toBeNull();
     expect(await consultarPrecioDia(14, "01", "2026-11-27")).toBeNull();
     expect(await buscarProveedores("limon")).toEqual({ lista: [], error: "No se pudo buscar." });
+    expect(await buscarPreboletasConciliacion(7, "golfo")).toEqual({ lista: [], error: "No se pudo buscar." });
+  });
+
+  it("la búsqueda de conciliación no llama a la API con un id alterado", async () => {
+    falla.mockClear();
+    for (const id of [0, -1, 1.5, Number.NaN, "7" as unknown as number]) {
+      expect(await buscarPreboletasConciliacion(id, "golfo")).toEqual({ lista: [] });
+    }
+    expect(falla).not.toHaveBeenCalled();
   });
 });
