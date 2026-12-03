@@ -24,6 +24,7 @@ export function FormNuevaPreboleta({
   tiposPago,
   compradores,
   hoy,
+  fechaMinima,
 }: {
   unidades: Unidad[];
   frutas: FrutaD365[];
@@ -32,6 +33,8 @@ export function FormNuevaPreboleta({
   /** Solo para Admin: puede crear para otro comprador. Vacío = la crea para sí. */
   compradores: ColaboradorBreve[];
   hoy: string;
+  /** Comprador: hoy. Admin: sin mínimo (puede usar fechas pasadas). */
+  fechaMinima?: string;
 }) {
   const [proveedor, setProveedor] = useState<ProveedorD365 | null>(null);
   // Unidad, fruta y caja van juntas: al elegir el proveedor se llenan con su sugerencia (editables).
@@ -204,7 +207,7 @@ export function FormNuevaPreboleta({
         />
       </Campo>
       <Campo etiqueta="Fecha de llegada">
-        <input name="fecha_llegada" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} className={clasesCampo} />
+        <input name="fecha_llegada" type="date" required min={fechaMinima} value={fecha} onChange={(e) => setFecha(e.target.value)} className={clasesCampo} />
       </Campo>
       {compradores.length ? (
         <Campo etiqueta="Comprador" ayuda="Vacío = tú">

@@ -19,6 +19,14 @@ export function unidadesConPermiso(yo: Yo, permiso: "precios_diarios" | "autoriz
 
 export const puedeCrearPreboleta = (yo: Yo) => esAdmin(yo) || esComprador(yo);
 
+/**
+ * Fecha de llegada más temprana que puede elegir (YYYY-MM-DD): el comprador, hoy (México); el Admin,
+ * cualquiera, también pasadas (sin mínimo). La API aplica la misma regla (400 fecha_pasada).
+ */
+export function fechaMinimaLlegada(yo: Yo, hoy: string): string | undefined {
+  return esAdmin(yo) ? undefined : hoy;
+}
+
 /** Autoriza propuestas de precio: Admin o `autorizar_precios` en alguna unidad. */
 export const puedeAutorizarPropuestas = (yo: Yo) => esAdmin(yo) || unidadesConPermiso(yo, "autorizar_precios").length > 0;
 

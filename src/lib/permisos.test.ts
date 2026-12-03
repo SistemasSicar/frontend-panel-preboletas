@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   alcancePreboletas,
+  fechaMinimaLlegada,
   pestanaActiva,
   pestanas,
   puedeAutorizarPropuestas,
@@ -67,6 +68,12 @@ describe("pestañas por rol", () => {
 });
 
 describe("capacidades", () => {
+  it("fecha de llegada: el comprador desde hoy; el Admin, también pasadas", () => {
+    expect(fechaMinimaLlegada({ ...base, roles: ["Comprador"] }, "2026-12-03")).toBe("2026-12-03");
+    expect(fechaMinimaLlegada({ ...base, roles: ["Comprador", "Basculista"] }, "2026-12-03")).toBe("2026-12-03");
+    expect(fechaMinimaLlegada({ ...base, roles: ["Admin"] }, "2026-12-03")).toBeUndefined();
+  });
+
   it("permisos por unidad (Admin los tiene todos)", () => {
     const yo: Yo = { ...base, roles: ["Comprador"], permisos: [{ permiso: "autorizar_precios", unidad_negocio_id: 14 }] };
     expect(tienePermiso(yo, "autorizar_precios", 14)).toBe(true);
