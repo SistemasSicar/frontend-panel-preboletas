@@ -323,6 +323,8 @@ export interface DetallePreboleta {
     cerrar_a_mano: boolean;
     cambiar_comprador: boolean;
     operar_bascula: boolean;
+    /** Su comprador o un Admin, y la preboleta pendiente (sin cargas activas ni camión en báscula). */
+    editar: boolean;
   };
 }
 

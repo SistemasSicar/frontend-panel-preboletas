@@ -94,6 +94,26 @@ export async function cerrarAMano(id: number, datos: FormData): Promise<EstadoAc
   return r;
 }
 
+/** Editar cantidad, caja y fecha de una preboleta pendiente. La API valida y recalcula mínimo y máximo. */
+export async function editarPreboleta(id: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(id)) return ERROR_ID_INVALIDO;
+  const tipo = texto(datos, "tipo_negociacion");
+  if (tipo !== "kilos" && tipo !== "cajas") return { error: "Elige si la negociación es en kilos o en cajas." };
+  const r = await ejecutar(
+    () =>
+      api.editarPreboleta(id, {
+        tipo_negociacion: tipo,
+        cantidad: texto(datos, "cantidad") || undefined,
+        tipo_caja_id: entero(datos, "tipo_caja_id"),
+        fecha_llegada: texto(datos, "fecha_llegada") || undefined,
+      }),
+    "Preboleta actualizada.",
+    datos,
+  );
+  if (r.ok) refrescar(id);
+  return r;
+}
+
 export async function cambiarComprador(id: number, datos: FormData): Promise<EstadoAccion> {
   if (!idValido(id)) return ERROR_ID_INVALIDO;
   const comprador = entero(datos, "comprador_id");

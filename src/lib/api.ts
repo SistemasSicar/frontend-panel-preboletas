@@ -155,6 +155,14 @@ export const cambiarMultiples = (id: number, activar: boolean) =>
   patch<Ok>(`/preboletas/${e(id)}/multiples-cargas`, { activar });
 export const cierreManual = (id: number, observacion: string) =>
   post<Ok>(`/preboletas/${e(id)}/cierre-manual`, { observacion });
+/** Todo opcional: lo que no se manda no cambia. Solo con la preboleta pendiente (409 si no). */
+export interface EdicionPreboleta {
+  tipo_negociacion?: "kilos" | "cajas";
+  cantidad?: string;
+  tipo_caja_id?: number;
+  fecha_llegada?: string;
+}
+export const editarPreboleta = (id: number, datos: EdicionPreboleta) => patch<Ok>(`/preboletas/${e(id)}`, datos);
 export const cambiarComprador = (id: number, comprador_id: number) =>
   patch<Ok>(`/preboletas/${e(id)}/comprador`, { comprador_id });
 export const proponer = (id: number, datos: { precio_kg?: string; tipo_pago_id?: number; motivo?: string }) =>
