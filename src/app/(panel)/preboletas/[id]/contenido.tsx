@@ -34,6 +34,7 @@ import { fechaMinimaEdicion, valoresActuales } from "@/lib/edicion";
 import { dinero, ESTADO_INCIDENCIA, fecha, fechaHora, hora, hoyMexico, kg, numero, precioTxt } from "@/lib/formato";
 import { fechaMinimaLlegada, puedeVerPropuestas } from "@/lib/permisos";
 import { obtenerSesion } from "@/lib/sesion-servidor";
+import { cajasPermitidas } from "@/lib/sugerencia";
 import type { DetallePreboleta, EstadoAccion, Propuesta, Recepcion, TipoPago } from "@/lib/tipos";
 
 import {
@@ -68,12 +69,14 @@ export async function ContenidoDetalle({
   const [tiposPago, compradores, cajas] = await Promise.all([
     api.tiposPago(),
     d.acciones.cambiar_comprador ? api.colaboradores({ rol: "Comprador" }) : Promise.resolve([]),
-    // Para editar: solo las cajas activas y permitidas para la fruta de la preboleta.
-    d.acciones.editar ? api.tiposCaja({ producto_codigo: pb.producto_codigo }) : Promise.resolve([]),
+    // Para editar: solo las cajas activas y permitidas para la fruta y la unidad de la preboleta.
+    d.acciones.editar
+      ? api.tiposCaja({ producto_codigo: pb.producto_codigo, unidad_negocio_id: pb.unidad_negocio_id })
+      : Promise.resolve([]),
   ]);
   const { perfil } = await obtenerSesion();
   const verPropuestas = puedeVerPropuestas(perfil);
-  const cajasFruta = cajas.filter((c) => c.activo && c.frutas.some((f) => f.codigo === pb.producto_codigo));
+  const cajasFruta = cajasPermitidas(cajas, pb.producto_codigo, String(pb.unidad_negocio_id));
   const abierta = pb.cerrada_at === null;
   const pendiente = d.propuestas.find((p) => p.estado === "pendiente" && p.recepcion_id === null);
 

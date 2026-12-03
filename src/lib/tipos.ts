@@ -89,6 +89,8 @@ export interface SugerenciaProveedor {
   producto_codigo: string | null;
   producto_nombre: string | null;
   tipo_caja_id: number | null;
+  /** Kilos o cajas, como su última preboleta (la cantidad nunca se sugiere). */
+  tipo_negociacion: "kilos" | "cajas" | null;
   de_ultima_preboleta: boolean;
 }
 

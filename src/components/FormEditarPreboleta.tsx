@@ -2,7 +2,7 @@
 
 /**
  * Editar una preboleta pendiente: cantidad (kilos o cajas, con equivalencias y rango como en Nueva
- * preboleta), caja (solo las permitidas para la fruta) y fecha de llegada. Pide confirmación con el
+ * preboleta), caja (solo las permitidas para la fruta y la unidad) y fecha de llegada. Pide confirmación con el
  * resumen de lo que cambia; los errores de la API (ya redactados) se muestran tal cual.
  */
 import { useState, useTransition } from "react";
@@ -39,7 +39,7 @@ export function FormEditarPreboleta({
   const [enviando, iniciar] = useTransition();
 
   // La caja actual siempre se ofrece, aunque ya no esté activa o permitida (no se valida si no cambia).
-  const opciones = cajas.some((c) => c.id === actual.caja.id) ? cajas : [{ ...actual.caja, activo: false, orden: 0, frutas: [] }, ...cajas];
+  const opciones = cajas.some((c) => c.id === actual.caja.id) ? cajas : [{ ...actual.caja, activo: false, orden: 0, frutas: [], unidades: [] }, ...cajas];
   const caja = opciones.find((c) => String(c.id) === cajaId) ?? actual.caja;
   const despues: ValoresEdicion = {
     tipo_negociacion: tipoNeg,

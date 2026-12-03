@@ -3,7 +3,9 @@
 /**
  * Captura de una preboleta. Calcula al momento las cajas equivalentes y el rango con la tolerancia,
  * y avisa si el precio o el tipo difieren del precio del día (se creará una propuesta). La API
- * vuelve a validar todo: proveedor y fruta en Dataverse, caja permitida y tolerancia.
+ * vuelve a validar todo: proveedor y fruta en Dataverse, caja permitida (fruta y unidad) y tolerancia.
+ * Las cajas que se ofrecen son las activas y permitidas para la fruta y la unidad elegidas (`cajasPermitidas`);
+ * si cambia la fruta o la unidad y la caja ya no aplica, se vacía.
  */
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -11,7 +13,16 @@ import { consultarPrecioDia, consultarSugerenciaProveedor } from "@/app/(panel)/
 import { crearPreboleta } from "@/app/(panel)/preboletas/acciones";
 import { cajasEquivalentes, difiereDelDia, kilosEquivalentes, rango } from "@/lib/calculos";
 import { dinero, numero } from "@/lib/formato";
-import { aplicarSugerencia, type Autollenado, type CamposSugeribles, SIN_AUTOLLENADO } from "@/lib/sugerencia";
+import {
+  aplicarSugerencia,
+  type Autollenado,
+  cajasPermitidas,
+  cajaVigente,
+  type CamposSugeribles,
+  NEGOCIACION_INICIAL,
+  SIN_AUTOLLENADO,
+  type TipoNegociacion,
+} from "@/lib/sugerencia";
 import type { ColaboradorBreve, EstadoAccion, FrutaD365, PrecioDia, ProveedorD365, TipoCaja, TipoPago, Unidad } from "@/lib/tipos";
 
 import { ComboProveedor } from "./ComboProveedor";
@@ -37,21 +48,25 @@ export function FormNuevaPreboleta({
   fechaMinima?: string;
 }) {
   const [proveedor, setProveedor] = useState<ProveedorD365 | null>(null);
-  // Unidad, fruta y caja van juntas: al elegir el proveedor se llenan con su sugerencia (editables).
+  // Unidad, fruta, caja y negociación van juntas: al elegir el proveedor se llenan con su sugerencia (editables).
   const [campos, setCampos] = useState<CamposSugeribles & { auto: Autollenado; nota: boolean }>({
     unidad: "",
     fruta: frutas.length === 1 ? (frutas[0]?.codigo ?? "") : "",
     cajaId: "",
+    tipoNegociacion: NEGOCIACION_INICIAL,
     auto: SIN_AUTOLLENADO,
     nota: false,
   });
-  const { unidad, fruta, cajaId } = campos;
+  const { unidad, fruta, cajaId, tipoNegociacion: tipoNeg } = campos;
   // Lo que se cambia a mano deja de contar como autollenado (otro proveedor ya no lo vacía).
-  const setUnidad = (v: string) => setCampos((c) => ({ ...c, unidad: v, auto: { ...c.auto, unidad: false } }));
-  const setFruta = (v: string) => setCampos((c) => ({ ...c, fruta: v, cajaId: "", auto: { ...c.auto, fruta: false, caja: false } }));
+  // Al cambiar unidad o fruta, la caja se queda solo si sigue aplicando.
+  const setUnidad = (v: string) =>
+    setCampos((c) => ({ ...c, unidad: v, cajaId: cajaVigente(c.cajaId, cajas, c.fruta, v), auto: { ...c.auto, unidad: false } }));
+  const setFruta = (v: string) =>
+    setCampos((c) => ({ ...c, fruta: v, cajaId: cajaVigente(c.cajaId, cajas, v, c.unidad), auto: { ...c.auto, fruta: false } }));
   const setCajaId = (v: string) => setCampos((c) => ({ ...c, cajaId: v, auto: { ...c.auto, caja: false } }));
+  const setTipoNeg = (v: TipoNegociacion) => setCampos((c) => ({ ...c, tipoNegociacion: v, auto: { ...c.auto, tipoNegociacion: false } }));
   const sugerenciaVigente = useRef(0);
-  const [tipoNeg, setTipoNeg] = useState<"kilos" | "cajas">("kilos");
   const [cantidad, setCantidad] = useState("");
   const [fecha, setFecha] = useState(hoy);
   const [tipoPago, setTipoPago] = useState("");
@@ -62,7 +77,7 @@ export function FormNuevaPreboleta({
   const [estado, setEstado] = useState<EstadoAccion>({});
   const [enviando, iniciar] = useTransition();
 
-  const cajasFruta = useMemo(() => cajas.filter((c) => c.activo && c.frutas.some((f) => f.codigo === fruta)), [cajas, fruta]);
+  const cajasFruta = useMemo(() => cajasPermitidas(cajas, fruta, unidad), [cajas, fruta, unidad]);
   const caja = cajasFruta.find((c) => String(c.id) === cajaId);
   const pactado = tiposPago.find((t) => t.clave === "pactado");
 
@@ -169,7 +184,7 @@ export function FormNuevaPreboleta({
           ))}
         </select>
       </Campo>
-      <Campo etiqueta="Caja" ayuda={fruta && !cajasFruta.length ? "Ninguna caja permitida para esta fruta: pídela al Admin." : undefined}>
+      <Campo etiqueta="Caja" ayuda={fruta && !cajasFruta.length ? `Ninguna caja permitida para esta fruta${unidad ? " en esta unidad" : ""}: pídela al Admin.` : undefined}>
         <select name="tipo_caja_id" required value={cajaId} onChange={(e) => setCajaId(e.target.value)} className={clasesCampo}>
           <option value="">Elige la caja</option>
           {cajasFruta.map((c) => (
@@ -180,7 +195,7 @@ export function FormNuevaPreboleta({
         </select>
       </Campo>
       <Campo etiqueta="Negociación">
-        <select name="tipo_negociacion" value={tipoNeg} onChange={(e) => setTipoNeg(e.target.value as "kilos" | "cajas")} className={clasesCampo}>
+        <select name="tipo_negociacion" value={tipoNeg} onChange={(e) => setTipoNeg(e.target.value as TipoNegociacion)} className={clasesCampo}>
           <option value="kilos">En kilos</option>
           <option value="cajas">En cajas</option>
         </select>
