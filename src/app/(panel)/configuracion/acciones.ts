@@ -85,6 +85,23 @@ export async function quitarFruta(caja: number, fruta: string): Promise<EstadoAc
   return r;
 }
 
+export async function permitirUnidad(caja: number, datos: FormData): Promise<EstadoAccion> {
+  if (!idValido(caja)) return ERROR_ID_INVALIDO;
+  const unidad = entero(datos, "unidad_negocio_id");
+  if (!idValido(unidad)) return { error: "Elige la unidad." };
+  const r = await ejecutar(() => api.permitirUnidad(caja, unidad), "Unidad permitida.");
+  if (r.ok) revalidatePath("/configuracion/cajas");
+  return r;
+}
+
+/** Siempre se puede: las preboletas ya creadas conservan su caja. */
+export async function quitarUnidad(caja: number, unidad: number): Promise<EstadoAccion> {
+  if (!idsValidos(caja, unidad)) return ERROR_ID_INVALIDO;
+  const r = await ejecutar(() => api.quitarUnidad(caja, unidad), "Unidad quitada.");
+  if (r.ok) revalidatePath("/configuracion/cajas");
+  return r;
+}
+
 export async function cambiarPermiso(colaborador: number, permiso: string, unidad: number, otorgar: boolean): Promise<EstadoAccion> {
   if (!idsValidos(colaborador, unidad) || !PERMISOS.includes(permiso as Permiso) || typeof otorgar !== "boolean") {
     return ERROR_ID_INVALIDO;

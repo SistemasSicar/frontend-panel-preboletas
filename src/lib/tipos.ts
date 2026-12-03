@@ -67,6 +67,8 @@ export interface TipoCaja {
   activo: boolean;
   orden: number;
   frutas: { codigo: string; nombre: string }[];
+  /** Unidades donde se permite (una caja se ofrece solo si está activa y permitida para la fruta y la unidad). */
+  unidades: { id: number; nombre: string }[];
 }
 
 export interface ProveedorD365 {
@@ -87,6 +89,8 @@ export interface SugerenciaProveedor {
   producto_codigo: string | null;
   producto_nombre: string | null;
   tipo_caja_id: number | null;
+  /** Kilos o cajas, como su última preboleta (la cantidad nunca se sugiere). */
+  tipo_negociacion: "kilos" | "cajas" | null;
   de_ultima_preboleta: boolean;
 }
 
@@ -323,6 +327,8 @@ export interface DetallePreboleta {
     cerrar_a_mano: boolean;
     cambiar_comprador: boolean;
     operar_bascula: boolean;
+    /** Su comprador o un Admin, y la preboleta pendiente (sin cargas activas ni camión en báscula). */
+    editar: boolean;
   };
 }
 

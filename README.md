@@ -43,14 +43,14 @@ Navegador ──► Panel (servidor Next.js) ──► Microsoft Entra ID (login
 | Pantalla | Admin | Comprador | Basculista |
 |---|---|---|---|
 | Inicio: básculas y preboletas (filtros y búsqueda) | todas | las suyas | su unidad |
-| Nueva preboleta | ✓ (puede elegir comprador) | ✓ | — |
-| Detalle | todo | las suyas: proponer precio, múltiples cargas, cerrar a mano, QR y WhatsApp | su unidad: indicar peso, cancelar entrada, corregir cajas |
+| Nueva preboleta | ✓ (puede elegir comprador y fechas pasadas) | ✓ (fecha de hoy en adelante) | — |
+| Detalle | todo | las suyas: editar (solo pendiente: cantidad, caja y fecha), proponer precio, múltiples cargas, cerrar a mano, QR y WhatsApp | su unidad: indicar peso, cancelar entrada, corregir cajas |
 | Incidencias de cantidad | ✓ | ✓ (todas las unidades) | — |
 | Conciliación (vincular o descartar) | ✓ | ✓ (salvo cambio de proveedor) | su unidad |
 | Propuestas | autoriza | ve las suyas (y las de sus preboletas); autoriza si tiene `autorizar_precios` | — (salvo con `autorizar_precios`) |
 | Historial y Avisos | ✓ (más todos los envíos) | ✓ | ✓ |
 | Configuración: unidades, implementación, precio del día y tolerancias | ✓ | precio del día si tiene `precios_diarios` | — |
-| Configuración: colaboradores (canales y permisos) y cajas por fruta | ✓ | — | — |
+| Configuración: colaboradores (canales y permisos) y cajas por fruta y por unidad | ✓ | — | — |
 
 En la web el QR **no se lee**: el basculista busca la preboleta en Inicio (lista de su unidad con búsqueda rápida) y pulsa «Registrar entrada».
 

@@ -126,7 +126,7 @@ export const ticketWs = () => post<{ ticket: string; vence_en_segundos: number }
 export const unidades = () => get<Unidad[]>("/unidades");
 export const tiposPago = () => get<TipoPago[]>("/tipos-pago");
 export const tiposMovimiento = () => get<TipoMovimiento[]>("/tipos-movimiento");
-export const tiposCaja = (p: { producto_codigo?: string; incluir_inactivas?: boolean } = {}) =>
+export const tiposCaja = (p: { producto_codigo?: string; unidad_negocio_id?: number; incluir_inactivas?: boolean } = {}) =>
   get<TipoCaja[]>("/tipos-caja", p);
 export const proveedores = (buscar: string) => get<ProveedorD365[]>("/proveedores", { buscar, limite: 10 });
 export const sugerenciaProveedor = (cuenta: string, unidadD365: number | null) =>
@@ -155,6 +155,14 @@ export const cambiarMultiples = (id: number, activar: boolean) =>
   patch<Ok>(`/preboletas/${e(id)}/multiples-cargas`, { activar });
 export const cierreManual = (id: number, observacion: string) =>
   post<Ok>(`/preboletas/${e(id)}/cierre-manual`, { observacion });
+/** Todo opcional: lo que no se manda no cambia. Solo con la preboleta pendiente (409 si no). */
+export interface EdicionPreboleta {
+  tipo_negociacion?: "kilos" | "cajas";
+  cantidad?: string;
+  tipo_caja_id?: number;
+  fecha_llegada?: string;
+}
+export const editarPreboleta = (id: number, datos: EdicionPreboleta) => patch<Ok>(`/preboletas/${e(id)}`, datos);
 export const cambiarComprador = (id: number, comprador_id: number) =>
   patch<Ok>(`/preboletas/${e(id)}/comprador`, { comprador_id });
 export const proponer = (id: number, datos: { precio_kg?: string; tipo_pago_id?: number; motivo?: string }) =>
@@ -207,6 +215,8 @@ export const cambiarCaja = (id: number, datos: { activo?: boolean; nombre?: stri
   patch<Ok>(`/tipos-caja/${e(id)}`, datos);
 export const permitirFruta = (caja: number, fruta: string) => put<Ok>(`/tipos-caja/${e(caja)}/frutas/${e(fruta)}`);
 export const quitarFruta = (caja: number, fruta: string) => borrar<Ok>(`/tipos-caja/${e(caja)}/frutas/${e(fruta)}`);
+export const permitirUnidad = (caja: number, unidad: number) => put<Ok>(`/tipos-caja/${e(caja)}/unidades/${e(unidad)}`);
+export const quitarUnidad = (caja: number, unidad: number) => borrar<Ok>(`/tipos-caja/${e(caja)}/unidades/${e(unidad)}`);
 export const colaboradoresAdmin = (buscar?: string) => get<ColaboradorAdmin[]>("/admin/colaboradores", { buscar });
 export const cambiarPermiso = (colaborador: number, permiso: string, unidad: number, otorgar: boolean) =>
   (otorgar ? put<Ok> : borrar<Ok>)(`/colaboradores/${e(colaborador)}/permisos/${e(permiso)}/${e(unidad)}`);

@@ -1,6 +1,7 @@
 /**
- * Tipos de caja y qué frutas los usan. Sin una caja permitida para la fruta no se pueden crear
- * preboletas. Las cajas no se borran: se desactivan; cambiar los kg no afecta preboletas creadas.
+ * Tipos de caja, qué frutas los usan y en qué unidades. Al crear o editar una preboleta solo se ofrecen las
+ * cajas activas y permitidas para su fruta y su unidad. Las cajas no se borran: se desactivan; cambiar los kg
+ * no afecta preboletas creadas. Quitar una unidad siempre se puede: las preboletas ya creadas conservan su caja.
  */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -12,28 +13,33 @@ import { numero } from "@/lib/formato";
 import { esAdmin } from "@/lib/permisos";
 import { obtenerSesion } from "@/lib/sesion-servidor";
 
-import { cambiarActivoCaja, crearCaja, permitirFruta, quitarFruta } from "../acciones";
+import { cambiarActivoCaja, crearCaja, permitirFruta, permitirUnidad, quitarFruta, quitarUnidad } from "../acciones";
 
-export const metadata: Metadata = { title: "Cajas por fruta" };
+export const metadata: Metadata = { title: "Cajas" };
 
 export default async function Cajas() {
   const { perfil } = await obtenerSesion();
   if (!esAdmin(perfil)) redirect("/");
-  const [cajas, frutas] = await Promise.all([api.tiposCaja({ incluir_inactivas: true }), api.cargarSeguro(() => api.frutas())]);
+  const [cajas, frutas, unidades] = await Promise.all([
+    api.tiposCaja({ incluir_inactivas: true }),
+    api.cargarSeguro(() => api.frutas()),
+    api.unidades(),
+  ]);
 
   return (
     <>
       <Encabezado
-        titulo="Cajas por fruta"
+        titulo="Cajas"
         volver={{ href: "/configuracion", texto: "Configuración" }}
-        descripcion="Al crear una preboleta solo se ofrecen las cajas permitidas para su fruta. La preboleta guarda los kg por caja del momento."
+        descripcion="Al crear o editar una preboleta solo se ofrecen las cajas permitidas para su fruta y su unidad. Una caja nueva nace permitida en todas las unidades. La preboleta guarda los kg por caja del momento y conserva su caja aunque después se quite la unidad."
       />
       {frutas.datos === null ? <Aviso tono="alerta">No se pudo consultar las frutas en D365: {frutas.error}</Aviso> : null}
       <Tarjeta titulo="Cajas">
         {cajas.length ? (
-          <Tabla columnas={["Caja", "Kg por caja", "Estado", "Frutas permitidas", "Permitir otra fruta"]} minimo={900}>
+          <Tabla columnas={["Caja", "Kg por caja", "Estado", "Frutas permitidas", "Permitir otra fruta", "Unidades permitidas", "Permitir en otra unidad"]} minimo={1250}>
             {cajas.map((c) => {
               const disponibles = (frutas.datos ?? []).filter((f) => !c.frutas.some((x) => x.codigo === f.codigo));
+              const otrasUnidades = unidades.filter((u) => !c.unidades.some((x) => x.id === u.id));
               return (
                 <tr key={c.id} className={c.activo ? "" : "opacity-70"}>
                   <td>{c.nombre}</td>
@@ -77,6 +83,43 @@ export default async function Cajas() {
                           {disponibles.map((f) => (
                             <option key={f.codigo} value={f.codigo}>
                               {f.nombre}
+                            </option>
+                          ))}
+                        </select>
+                      </FormAccion>
+                    ) : (
+                      <span className="text-tenue">—</span>
+                    )}
+                  </td>
+                  <td>
+                    {c.unidades.length ? (
+                      <span className="flex flex-wrap gap-1.5">
+                        {c.unidades.map((u) => (
+                          <span key={u.id} className="inline-flex items-center gap-1 rounded border border-linea px-1.5 py-0.5 text-[12.5px]">
+                            {u.nombre}
+                            <BotonAccion
+                              accion={quitarUnidad.bind(null, c.id, u.id)}
+                              texto="×"
+                              tipo="enlace"
+                              confirmar={`¿Ya no permitir ${c.nombre} en ${u.nombre}? Las preboletas ya creadas conservan su caja.`}
+                            />
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="text-tenue">Ninguna: no se ofrece</span>
+                    )}
+                  </td>
+                  <td>
+                    {otrasUnidades.length ? (
+                      <FormAccion accion={permitirUnidad.bind(null, c.id)} boton="Permitir" tipoBoton="secundario" className="flex flex-wrap items-center gap-1.5">
+                        <select name="unidad_negocio_id" required defaultValue="" aria-label="Unidad" className={`${clasesCampo} w-auto`}>
+                          <option value="" disabled>
+                            Unidad…
+                          </option>
+                          {otrasUnidades.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.nombre}
                             </option>
                           ))}
                         </select>

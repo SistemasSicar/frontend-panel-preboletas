@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { CompartirQR } from "@/components/CompartirQR";
+import { FormEditarPreboleta } from "@/components/FormEditarPreboleta";
 import { BotonAccion, Desplegable, FormAccion } from "@/components/formularios";
 import { IconoActualizar, IconoEditar, IconoPrecio } from "@/components/Iconos";
 import { TablaMovimientos } from "@/components/TablaMovimientos";
@@ -29,9 +30,11 @@ import {
   Vacio,
 } from "@/components/ui";
 import * as api from "@/lib/api";
-import { dinero, ESTADO_INCIDENCIA, fecha, fechaHora, hora, kg, numero, precioTxt } from "@/lib/formato";
-import { puedeVerPropuestas } from "@/lib/permisos";
+import { fechaMinimaEdicion, valoresActuales } from "@/lib/edicion";
+import { dinero, ESTADO_INCIDENCIA, fecha, fechaHora, hora, hoyMexico, kg, numero, precioTxt } from "@/lib/formato";
+import { fechaMinimaLlegada, puedeVerPropuestas } from "@/lib/permisos";
 import { obtenerSesion } from "@/lib/sesion-servidor";
+import { cajasPermitidas } from "@/lib/sugerencia";
 import type { DetallePreboleta, EstadoAccion, Propuesta, Recepcion, TipoPago } from "@/lib/tipos";
 
 import {
@@ -41,6 +44,7 @@ import {
   cancelarEntrada,
   cerrarAMano,
   corregirCajas,
+  editarPreboleta,
   indicarPeso,
   proponerPrecio,
   proponerPrecioCarga,
@@ -62,11 +66,17 @@ export async function ContenidoDetalle({
   }
   const d = r.datos;
   const pb = d.preboleta;
-  const [tiposPago, compradores] = await Promise.all([
+  const [tiposPago, compradores, cajas] = await Promise.all([
     api.tiposPago(),
     d.acciones.cambiar_comprador ? api.colaboradores({ rol: "Comprador" }) : Promise.resolve([]),
+    // Para editar: solo las cajas activas y permitidas para la fruta y la unidad de la preboleta.
+    d.acciones.editar
+      ? api.tiposCaja({ producto_codigo: pb.producto_codigo, unidad_negocio_id: pb.unidad_negocio_id })
+      : Promise.resolve([]),
   ]);
-  const verPropuestas = puedeVerPropuestas((await obtenerSesion()).perfil);
+  const { perfil } = await obtenerSesion();
+  const verPropuestas = puedeVerPropuestas(perfil);
+  const cajasFruta = cajasPermitidas(cajas, pb.producto_codigo, String(pb.unidad_negocio_id));
   const abierta = pb.cerrada_at === null;
   const pendiente = d.propuestas.find((p) => p.estado === "pendiente" && p.recepcion_id === null);
 
@@ -177,6 +187,18 @@ export async function ContenidoDetalle({
             ) : null}
           </div>
           <div className="grid gap-2">
+            {d.acciones.editar ? (
+              <Desplegable texto="Editar" icono={<IconoEditar />} titulo="Cambiar cantidad, caja o fecha de llegada">
+                <FormEditarPreboleta
+                  accion={editarPreboleta.bind(null, id)}
+                  folio={pb.folio}
+                  actual={valoresActuales(pb)}
+                  tolerancia={pb.tolerancia_pct}
+                  cajas={cajasFruta}
+                  fechaMinima={fechaMinimaEdicion(fechaMinimaLlegada(perfil, hoyMexico()), pb.fecha_llegada)}
+                />
+              </Desplegable>
+            ) : null}
             {d.acciones.proponer_precio ? (
               <Desplegable texto="Proponer precio / tipo">
                 <FormPropuesta accion={proponerPrecio.bind(null, id)} tiposPago={tiposPago} d={d} />

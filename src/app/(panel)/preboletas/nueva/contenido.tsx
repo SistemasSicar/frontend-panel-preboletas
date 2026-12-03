@@ -4,7 +4,7 @@ import { FormNuevaPreboleta } from "@/components/FormNuevaPreboleta";
 import { Aviso, Encabezado, Tarjeta } from "@/components/ui";
 import * as api from "@/lib/api";
 import { hoyMexico } from "@/lib/formato";
-import { esAdmin, puedeCrearPreboleta } from "@/lib/permisos";
+import { esAdmin, fechaMinimaLlegada, puedeCrearPreboleta } from "@/lib/permisos";
 import { obtenerSesion } from "@/lib/sesion-servidor";
 
 /**
@@ -15,6 +15,7 @@ export async function ContenidoNuevaPreboleta({ enModal = false }: { enModal?: b
   const { perfil } = await obtenerSesion();
   if (!puedeCrearPreboleta(perfil)) redirect("/");
   const admin = esAdmin(perfil);
+  const hoy = hoyMexico();
   const [unidades, frutas, cajas, tiposPago, compradores, admins] = await Promise.all([
     api.unidades(),
     api.cargarSeguro(() => api.frutas()),
@@ -41,7 +42,8 @@ export async function ContenidoNuevaPreboleta({ enModal = false }: { enModal?: b
             cajas={cajas}
             tiposPago={tiposPago}
             compradores={elegibles}
-            hoy={hoyMexico()}
+            hoy={hoy}
+            fechaMinima={fechaMinimaLlegada(perfil, hoy)}
           />
         )}
       </Tarjeta>
