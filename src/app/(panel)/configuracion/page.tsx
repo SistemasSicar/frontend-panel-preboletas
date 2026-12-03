@@ -36,7 +36,7 @@ export default async function Configuracion() {
                 Colaboradores
               </Link>
               <Link href="/configuracion/cajas" className={clasesBoton.secundario}>
-                Cajas por fruta
+                Cajas
               </Link>
             </>
           ) : undefined

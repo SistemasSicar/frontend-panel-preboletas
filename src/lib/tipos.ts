@@ -67,6 +67,8 @@ export interface TipoCaja {
   activo: boolean;
   orden: number;
   frutas: { codigo: string; nombre: string }[];
+  /** Unidades donde se permite (una caja se ofrece solo si está activa y permitida para la fruta y la unidad). */
+  unidades: { id: number; nombre: string }[];
 }
 
 export interface ProveedorD365 {

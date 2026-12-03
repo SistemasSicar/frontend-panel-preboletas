@@ -18,6 +18,7 @@ const caja = (id: number, fruta: string, activo = true): TipoCaja => ({
   activo,
   orden: id,
   frutas: [{ codigo: fruta, nombre: fruta }],
+  unidades: unidades.map((u) => ({ id: u.id, nombre: u.nombre })),
 });
 // El formulario solo recibe cajas activas, pero la función no lo da por hecho.
 const cajas = [caja(5, "01"), caja(6, "02"), caja(7, "01", false)];
